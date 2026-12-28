@@ -1,0 +1,15 @@
+# Rust build output
+/target/
+**/*.rs.bk
+*.pdb
+
+# Local workspace data / exports (Mori stores its real data in %LOCALAPPDATA%\Mori)
+workspace.json
+exports/
+
+# OS / editor clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/

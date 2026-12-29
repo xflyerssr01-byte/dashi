@@ -7,6 +7,9 @@
 workspace.json
 exports/
 
+# Build artifacts (native Windows desktop exe lives here)
+target/
+
 # OS / editor clutter
 .DS_Store
 Thumbs.db

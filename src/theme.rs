@@ -1,4 +1,4 @@
-//! Visual language for Mori: an editorial, warm-paper workspace with a deep
+//! Visual language for Dashi: an editorial, warm-paper workspace with a deep
 //! forest-green frame and fresh green growth accents.
 
 use eframe::egui::{

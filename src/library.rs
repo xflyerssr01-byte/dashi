@@ -1,6 +1,6 @@
 //! Library view for documents, notes, scripts, or everything at once.
 
-use crate::app::{item_meta, kind_noun, paint_card, LibSort, MoriApp, View};
+use crate::app::{item_meta, kind_noun, paint_card, LibSort, DashiApp, View};
 use crate::icons::{self, Icon};
 use crate::model::{self, Item, ItemKind};
 use crate::theme;
@@ -59,7 +59,7 @@ fn paint_clipped_paragraph(
     painter.galley(top_left, galley, color);
 }
 
-impl MoriApp {
+impl DashiApp {
     pub fn library_ui(&mut self, ui: &mut Ui, content: Rect, kind: Option<ItemKind>, now: f64) {
         let width = content.width();
         let edit_kind = kind.unwrap_or(ItemKind::Doc);

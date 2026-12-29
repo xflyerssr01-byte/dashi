@@ -91,7 +91,7 @@ pub fn paint_leaf(painter: &Painter, center: Pos2, length: f32, width: f32, angl
     painter.add(Shape::convex_polygon(pts, color, Stroke::NONE));
 }
 
-/// The Mori mark: a small sprout on a soft tile.
+/// The Dashi mark: a small sprout on a soft tile.
 pub fn paint_logo(painter: &Painter, rect: Rect, bg: Color32, fg: Color32) {
     let s = rect.width().min(rect.height());
     let r = egui::CornerRadius::same((s * 0.28).round().clamp(0.0, 255.0) as u8);

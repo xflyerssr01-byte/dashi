@@ -1,8 +1,8 @@
 [package]
-name = "mori"
+name = "dashi"
 version = "0.1.0"
 edition = "2021"
-description = "Mori — a calm, single-window workspace for docs, notes, scripts, and daily tasks."
+description = "Dashi — a calm, single-window workspace for docs, notes, scripts, and daily tasks."
 license = "MIT"
 
 [dependencies]

@@ -1,6 +1,6 @@
-# Mori
+# Dashi
 
-**A quieter workspace.** Mori is a native Windows desktop app written in Rust that brings docs, notes, runnable scripts, and a daily to-do list into one calm window — so you never have to switch apps to think, plan, write, or run something small.
+**A quieter workspace.** Dashi brings docs, notes, runnable scripts, and a daily to-do list into one calm window — on **Windows** (a native Rust desktop app) and on **Android** (a native Kotlin/Jetpack Compose app) — so you never have to switch apps to think, plan, write, or run something small. Both platforms read and write the exact same `workspace.json` format.
 
 The first thing you see on launch is **Momentum**: a wall of GitHub-style contribution squares. A square only turns green when *every* task due that day is checked off. When today goes green, the square pulses, confetti falls, and the sidebar ritual changes to “Today is green.”
 
@@ -13,6 +13,7 @@ The first thing you see on launch is **Momentum**: a wall of GitHub-style contri
 - **Scripts** — a dark code workbench with a filename field, JavaScript / Python / PowerShell language chips (switching updates the extension and swaps starter code), syntax-highlighted editor with line-number gutter, console panel, Run button, and `Ctrl+Enter`. Scripts execute locally with `node`, `python -u`, or `powershell` for up to 15 seconds, with output streamed back into the console.
 - **Command palette** — `Ctrl+K` to search and jump to anything: create a doc/note/script/task, open any item, or tick a task. Arrow keys navigate, Enter opens, Esc closes.
 - **Everything else** — toast notifications, delete confirmation dialog, export any item as Markdown to `<data dir>/exports`, a one-click “open data folder” button, debounced autosave on every change (atomic write), and a saved-on-exit guarantee.
+- **Android app + home-screen widgets** — the full workspace on your phone (Momentum, Planner, Documents/Notes/Scripts library and editors) in the same cream-and-forest design, plus two Glance widgets to pin to your home screen: **Dashi progress** (4×2 — today's done/planned count, progress bar, status line, streak, and next task) and **Dashi today** (2×2 compact). Widgets refresh instantly whenever the app changes, at least every 30 minutes otherwise, and tapping one opens Dashi on Today.
 
 ## Running
 
@@ -32,7 +33,7 @@ You need a Rust toolchain with a working linker.
   cargo +stable-x86_64-pc-windows-gnu build --release
   ```
 
-  The binary is `target\release\mori.exe` for either toolchain. No linker paths are stored in the repository.
+  The binary is `target\release\dashi.exe` for either toolchain. No linker paths are stored in the repository.
 
 ### Script runtimes
 
@@ -58,17 +59,47 @@ cargo test --release
 
 Covers the data model (clean first-run workspace, demo-seed shape, streaks, persistence round-trip, “a day is only green when every task is done”, deletion), editor markdown transforms, and the markdown renderer.
 
+## Android
+
+The Android app (`android/`, package `com.dashi.app`) is a native Kotlin + Jetpack Compose build of the same workspace: Momentum heatmap, Today's focus, Planner, the Documents/Notes/Scripts library and editors, plus the home-screen widgets described above. Like desktop, it starts with a clean workspace — no demo data.
+
+### Build & install
+
+Requirements: the Android SDK with platform 36 and build-tools 36 (`sdkmanager "platforms;android-36" "build-tools;36.0.0"`, or install them via Android Studio's SDK Manager), and **JDK 21** on `JAVA_HOME`. The Gradle 8.14.3 wrapper's embedded Kotlin cannot yet parse newer JDK version strings (such as JDK 25) when compiling build scripts, so use JDK 21 (Temurin 21 works well); Android Studio's bundled JBR may be too new.
+
+```powershell
+cd android
+$env:JAVA_HOME = "C:\path\to\jdk21"
+# First setup only: point the build at your SDK via local.properties (sdk.dir=...)
+# or set ANDROID_HOME instead.
+.\gradlew.bat :app:assembleDebug
+adb install -r app\build\outputs\apk\debug\app-debug.apk
+```
+
+`android\Dashi-1.0.apk` is a ready-to-sideload build of this source. For a signed release build, create your own keystore, configure `signingConfigs` in `app\build.gradle.kts`, and run `:app:assembleRelease` (never commit keystores or `local.properties`).
+
+### Home-screen widgets
+
+1. Long-press an empty spot on your home screen and tap **Widgets**.
+2. Open **Dashi** and drag **Dashi progress** (4×2) or **Dashi today** (2×2) onto your home screen.
+3. The widget shows today's `done/planned`, a progress bar, your current streak, and your next open task. It updates immediately when you tick or add tasks in the app, refreshes on its own at least every 30 minutes (including day rollover), and tapping it opens Dashi on Today.
+
+### Android notes
+
+- Data lives in the app's internal storage as `workspace.json` — the identical schema the desktop app uses.
+- The markdown editor works the same on Android (toolbar, Write/Preview, tags). Scripts can be written and organised on Android with syntax highlighting, but **running** them needs a desktop runtime (`node` / `python` / `powershell`), so the Android Run button explains this rather than pretending to execute.
+
 ## Data & privacy
 
-Mori is local-only. Its workspace lives in:
+Dashi is local-only. Its workspace lives in:
 
 ```
-%LOCALAPPDATA%\Mori\workspace.json
+%LOCALAPPDATA%\Dashi\workspace.json
 ```
 
-Set `MORI_DATA_DIR` to point somewhere else (handy for testing or a portable setup). Exports go to `<data dir>\exports\`.
+Set `DASHI_DATA_DIR` to point somewhere else (handy for testing or a portable setup). The old `MORI_DATA_DIR` name is still honoured for compatibility. Upgrading from the former “Mori” build migrates `%LOCALAPPDATA%\Mori\workspace.json` into the new `Dashi` folder automatically on first launch. Exports go to `<data dir>\exports\`. On Android the same `workspace.json` lives in the app's internal storage.
 
-On first launch Mori creates `workspace.json` with an empty workspace — no demo docs, notes, scripts, tasks, or back-dated history — so a new user always gets a clean setup. After that, everything you change is saved automatically and restored on the next launch. To reset to a clean slate at any time, close Mori and delete `workspace.json` (and optionally the `exports` folder); the next launch starts fresh. If the file is ever unreadable, Mori keeps a `.json.bak` copy and starts clean.
+On first launch Dashi creates `workspace.json` with an empty workspace — no demo docs, notes, scripts, tasks, or back-dated history — so a new user always gets a clean setup. After that, everything you change is saved automatically and restored on the next launch. To reset to a clean slate at any time, close Dashi and delete `workspace.json` (and optionally the `exports` folder); the next launch starts fresh. If the file is ever unreadable, Dashi keeps a `.json.bak` copy and starts clean.
 
 ## Project layout
 
@@ -92,6 +123,13 @@ src/
 assets/
   fonts/        Instrument Serif, Manrope, JetBrains Mono (bundled)
   icon.png / icon-64.png / icon.ico
+android/        Android app (Kotlin + Jetpack Compose + Glance widgets)
+  app/src/main/java/com/dashi/app/
+    MainActivity.kt          single-activity Compose host
+    model/Workspace.kt       same workspace.json schema + streak logic as desktop
+    ui/                      Home, Planner, Library, Editor screens + theme
+    widget/DashiWidgets.kt   home-screen widgets (progress 4×2 + compact 2×2)
+  Dashi-1.0.apk              ready-to-install build
 ```
 
 ## Keyboard shortcuts
@@ -106,7 +144,7 @@ assets/
 
 ## Design notes
 
-- **Stack:** 100% Rust; `eframe` / `egui` 0.31 for immediate-mode UI, `serde`/`serde_json` for storage, `chrono` for dates.
+- **Stack:** Windows — 100% Rust (`eframe` / `egui` 0.31 immediate-mode UI, `serde`/`serde_json` storage, `chrono` dates). Android — Kotlin + Jetpack Compose (Material 3, bundled Instrument Serif / Manrope / JetBrains Mono), Glance home-screen widgets, and `org.json` persistence in the identical `workspace.json` schema. The Android build uses Gradle 8.14.3 + AGP 8.13 + Kotlin 2.0.20 on JDK 21.
 - **Fit to screen:** the window prefers 1440×900 logical points and clamps itself on first frame to the monitor's work area (e.g. it fits comfortably at 1280×720 with 150% display scaling).
 - **Brand:** Instrument Serif headlines, Manrope UI text, JetBrains Mono for code and keycaps; cream paper (`#F4F0E7`), deep forest greens (`#13241D` / `#14271F`), and living greens (`#248F5C`, `#4CD18A`, `#8EE3AE`).
 - **No telemetry, no network, no accounts.** Everything stays on this device.

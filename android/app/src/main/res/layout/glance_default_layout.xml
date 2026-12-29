@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Initial placeholder shown by the launcher until the first Glance
+     render completes (normally within a second of adding the widget). -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#14271F">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:text="DASHI"
+        android:textColor="#8EE3AE"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+</FrameLayout>

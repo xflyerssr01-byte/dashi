@@ -145,7 +145,7 @@ impl EditorSession {
 // The app
 // ---------------------------------------------------------------------------
 
-pub struct MoriApp {
+pub struct DashiApp {
     pub ws: Workspace,
     pub data_dir: PathBuf,
     pub data_path: PathBuf,
@@ -197,7 +197,7 @@ pub struct MoriApp {
     window_fitted: bool,
 }
 
-impl MoriApp {
+impl DashiApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let ctx = &cc.egui_ctx;
         theme::install_fonts(ctx);
@@ -207,6 +207,17 @@ impl MoriApp {
         let data_dir = model::data_dir();
         let data_path = model::workspace_path(&data_dir);
         let _ = std::fs::create_dir_all(&data_dir);
+
+        // One-time migration from the pre-rename "Mori" folder: if there is no
+        // workspace yet but an older build left one behind, carry it over so
+        // nobody loses their docs or history in the rename to Dashi.
+        if !data_path.exists() {
+            if let Some(legacy) = model::legacy_workspace_path() {
+                if legacy != data_path {
+                    let _ = std::fs::copy(&legacy, &data_path);
+                }
+            }
+        }
 
         let mut boot_error: Option<String> = None;
         let ws = if data_path.exists() {
@@ -1284,7 +1295,7 @@ impl MoriApp {
     }
 }
 
-impl eframe::App for MoriApp {
+impl eframe::App for DashiApp {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
         let now = ctx.input(|i| i.time);
         let today_now = Local::now().date_naive();
@@ -1336,7 +1347,7 @@ impl eframe::App for MoriApp {
     }
 }
 
-impl Drop for MoriApp {
+impl Drop for DashiApp {
     fn drop(&mut self) {
         self.save_before_exit();
     }
@@ -1659,6 +1670,6 @@ pub fn library_search(
 
 /// Converts a small helper queue pattern into a method-friendly borrow-free
 /// toast push. Used by `poll_runner` while a session borrow is active.
-pub fn toast_queue(app: &mut MoriApp, kind: ToastKind, now: f64, message: String) {
+pub fn toast_queue(app: &mut DashiApp, kind: ToastKind, now: f64, message: String) {
     app.toast_at(message, kind, now);
 }

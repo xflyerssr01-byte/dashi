@@ -192,7 +192,7 @@ fn execute(lang: ScriptLang, code: &str, run_dir: &Path) -> RunOutcome {
     let char_count = output.chars().count();
     if char_count > MAX_OUTPUT_CHARS {
         let mut truncated: String = output.chars().take(MAX_OUTPUT_CHARS).collect();
-        truncated.push_str("\n\n… output truncated by Mori …");
+        truncated.push_str("\n\n… output truncated by Dashi …");
         output = truncated;
     }
 

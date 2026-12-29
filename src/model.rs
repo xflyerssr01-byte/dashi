@@ -358,7 +358,7 @@ impl ItemKind {
         match self {
             ItemKind::Doc => "# Start with a thought\n\nWrite freely. Markdown works here — **bold**, *italic*, lists, and quotes.\n\n- [ ] Add your first point\n",
             ItemKind::Note => "A quick thought...\n\n- [ ] Turn this into a next step\n",
-            ItemKind::Script => "// A fresh script. Press Run to see it come alive.\nconsole.log(\"Hello from Mori\");\n",
+            ItemKind::Script => "// A fresh script. Press Run to see it come alive.\nconsole.log(\"Hello from Dashi\");\n",
         }
     }
 }
@@ -407,9 +407,9 @@ impl ScriptLang {
 
     pub fn starter_body(self) -> &'static str {
         match self {
-            ScriptLang::JavaScript => "// A fresh script. Press Run to see it come alive.\nconsole.log(\"Hello from Mori\");\n",
-            ScriptLang::Python => "# A fresh Python script.\nprint(\"Hello from Mori\")\n",
-            ScriptLang::PowerShell => "# A fresh PowerShell script.\nWrite-Host \"Hello from Mori\"\n",
+            ScriptLang::JavaScript => "// A fresh script. Press Run to see it come alive.\nconsole.log(\"Hello from Dashi\");\n",
+            ScriptLang::Python => "# A fresh Python script.\nprint(\"Hello from Dashi\")\n",
+            ScriptLang::PowerShell => "# A fresh PowerShell script.\nWrite-Host \"Hello from Dashi\"\n",
         }
     }
 
@@ -902,6 +902,13 @@ impl Workspace {
 // ---------------------------------------------------------------------------
 
 pub fn data_dir() -> PathBuf {
+    if let Ok(custom) = std::env::var("DASHI_DATA_DIR") {
+        if !custom.trim().is_empty() {
+            return PathBuf::from(custom);
+        }
+    }
+    // Legacy name (pre-rename builds used MORI_DATA_DIR). Honoured so existing
+    // setups and test scripts keep pointing at the same folder.
     if let Ok(custom) = std::env::var("MORI_DATA_DIR") {
         if !custom.trim().is_empty() {
             return PathBuf::from(custom);
@@ -909,16 +916,44 @@ pub fn data_dir() -> PathBuf {
     }
     if cfg!(windows) {
         if let Some(local) = std::env::var_os("LOCALAPPDATA") {
-            return PathBuf::from(local).join("Mori");
+            return PathBuf::from(local).join("Dashi");
         }
     }
     if let Some(xdg) = std::env::var_os("XDG_DATA_HOME") {
-        return PathBuf::from(xdg).join("mori");
+        return PathBuf::from(xdg).join("dashi");
     }
     if let Some(home) = std::env::var_os("HOME") {
-        return PathBuf::from(home).join(".local/share/mori");
+        return PathBuf::from(home).join(".local/share/dashi");
     }
-    PathBuf::from(".mori")
+    PathBuf::from(".dashi")
+}
+
+/// Where a pre-rename build kept its workspace, if anywhere. Used once at boot
+/// to migrate an existing Mori-era `workspace.json` into the Dashi folder.
+pub fn legacy_workspace_path() -> Option<PathBuf> {
+    if let Ok(custom) = std::env::var("MORI_DATA_DIR") {
+        if !custom.trim().is_empty() {
+            let p = PathBuf::from(custom).join("workspace.json");
+            if p.exists() {
+                return Some(p);
+            }
+        }
+    }
+    if cfg!(windows) {
+        if let Some(local) = std::env::var_os("LOCALAPPDATA") {
+            let p = PathBuf::from(local).join("Mori").join("workspace.json");
+            if p.exists() {
+                return Some(p);
+            }
+        }
+    }
+    if let Some(home) = std::env::var_os("HOME") {
+        let p = PathBuf::from(home).join(".local/share/mori/workspace.json");
+        if p.exists() {
+            return Some(p);
+        }
+    }
+    None
 }
 
 pub fn workspace_path(dir: &Path) -> PathBuf {
@@ -994,7 +1029,7 @@ fn seed_items(now: DateTime<Local>) -> Vec<Item> {
     };
 
     // ------------------------------- DOCS -------------------------------
-    let launch_brief = r#"# Launch brief: Mori 1.0
+    let launch_brief = r#"# Launch brief: Dashi 1.0
 
 > One calm window for the thinking, planning, and building that usually gets scattered across five tabs.
 
@@ -1002,7 +1037,7 @@ fn seed_items(now: DateTime<Local>) -> Vec<Item> {
 People do not need another place to store files. They need a quieter surface that helps them **finish the thought** they are in.
 
 ## What ships
-- **Dashboard first.** Momentum is the first thing you see when Mori opens.
+- **Dashboard first.** Momentum is the first thing you see when Dashi opens.
 - **One editor, three modes.** Long-form docs, quick notes, and runnable scripts live side by side.
 - **Green-day squares.** A day only turns green when every task planned for it is complete.
 
@@ -1017,12 +1052,12 @@ People do not need another place to store files. They need a quieter surface tha
 2. How much history should the grid show by default?
 3. Which script runtime should be detected first?
 
-*Owner: the Mori team · Target: Friday*
+*Owner: the Dashi team · Target: Friday*
 "#;
     push(
         "launch_brief",
         ItemKind::Doc,
-        "Launch brief: Mori 1.0",
+        "Launch brief: Dashi 1.0",
         launch_brief,
         &["work", "launch"],
         true,
@@ -1033,7 +1068,7 @@ People do not need another place to store files. They need a quieter surface tha
 
     let quiet_manifesto = r#"# The quiet productivity manifesto
 
-Most tools compete for attention. They greet you with badges, banners, and three different places to start. **Mori starts with proof that you are moving forward.**
+Most tools compete for attention. They greet you with badges, banners, and three different places to start. **Dashi starts with proof that you are moving forward.**
 
 ## Four small beliefs
 1. **See progress first.** Before inboxes or settings, show the days you showed up.
@@ -1105,7 +1140,7 @@ Across twelve short conversations, the same pattern kept returning: people do no
 2. **Rough first, tidy later.** Capture in plain text; shape it when you return.
 3. **Visible follow-through.** Ideas that turn into tasks should show up in the same place.
 
-## Implication for Mori
+## Implication for Dashi
 Quick capture should create a doc, note, or script in one click, then get out of the way. The writing surface should be comfortable before it is clever.
 
 *Method: 12 interviews, 30 minutes each, October–November.*
@@ -1388,7 +1423,7 @@ print(f"\nPages in progress: {reading_pages}")
 
     let desk_ps = r#"# Desk tidy plan — a dry run. Nothing on disk is moved.
 $downloads = @(
-    "invoice_january.pdf", "mori_logo.png", "standup_notes.docx",
+    "invoice_january.pdf", "dashi_logo.png", "standup_notes.docx",
     "screenshot_2026-12-21.png", "budget_2027.xlsx", "holiday_photo.jpg"
 )
 
@@ -1730,9 +1765,9 @@ mod tests {
 
     #[test]
     fn stripping_markdown_makes_a_readable_excerpt() {
-        let md = "# Hello **world**\n\n- [x] ship `mori`\n> and [link](https://example.com)";
+        let md = "# Hello **world**\n\n- [x] ship `dashi`\n> and [link](https://example.com)";
         let s = strip_markdown(md);
-        assert_eq!(s, "Hello world ship mori and link");
+        assert_eq!(s, "Hello world ship dashi and link");
     }
 
     #[test]

@@ -478,6 +478,8 @@ private fun MomentumSection(
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.Bottom) {
             Text("Momentum", fontFamily = SerifFamily, fontSize = 34.sp, color = Ink)
+            Spacer(Modifier.width(10.dp))
+            Text("${today.year}", fontFamily = SerifFamily, fontSize = 22.sp, color = Muted)
             Spacer(Modifier.weight(1f))
             Text(
                 text = "${dayLabel(cur)} streak",

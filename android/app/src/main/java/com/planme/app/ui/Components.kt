@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.rememberScrollState
@@ -394,17 +395,22 @@ fun MomentumHeatmap(
     onDayTap: (LocalDate) -> Unit,
     weeks: Int = 40,
 ) {
-    // Big GitHub-style squares on white, scrolling sideways. Starts scrolled
-    // to the most recent week (today's column at the right edge).
+    // Year grid: starts Jan 1 of the current year (first week column may
+    // include a few blank late-December days) and runs to Dec 31, growing
+    // day by day. Opens scrolled to the current week. Big GitHub-style
+    // squares on white, scrolling sideways.
     val step = 26.dp
     val cell = 20.dp
     val corner = 5.dp
     val labelW = 32.dp
     val scroll = rememberScrollState()
-    LaunchedEffect(Unit) { scroll.scrollTo(Int.MAX_VALUE) }
 
-    val todayMonday = today.minusDays((today.dayOfWeek.value - 1).toLong())
-    val start = todayMonday.minusWeeks((weeks - 1).toLong())
+    val yearStart = LocalDate.of(today.year, 1, 1)
+    val startMonday = yearStart.minusDays((yearStart.dayOfWeek.value - 1).toLong())
+    val dec31 = LocalDate.of(today.year, 12, 31)
+    val endSunday = dec31.plusDays((7 - dec31.dayOfWeek.value).toLong())
+    val totalWeeks = ((endSunday.toEpochDay() - startMonday.toEpochDay()) / 7 + 1).toInt()
+    val todayCol = ((today.toEpochDay() - startMonday.toEpochDay()) / 7).toInt()
     val monthFmt = DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH)
 
     Row(modifier = Modifier.fillMaxWidth()) {
@@ -427,60 +433,70 @@ fun MomentumHeatmap(
                 }
             }
         }
-        Row(modifier = Modifier.weight(1f).horizontalScroll(scroll)) {
-            var prevMonth = -1
-            for (col in 0 until weeks) {
-                val monday = start.plusDays((col * 7).toLong())
-                val showMonth = monday.monthValue != prevMonth
-                prevMonth = monday.monthValue
-                Column(modifier = Modifier.width(step)) {
-                    Box(
-                        modifier = Modifier.height(18.dp).fillMaxWidth(),
-                        contentAlignment = Alignment.BottomStart,
-                    ) {
-                        if (showMonth) {
-                            Text(
-                                text = monday.format(monthFmt),
-                                fontSize = 10.sp,
-                                color = Muted,
-                                fontFamily = ManropeFamily,
-                            )
-                        }
-                    }
-                    for (row in 0..6) {
-                        val date = start.plusDays((col * 7 + row).toLong())
-                        val future = date.isAfter(today)
-                        val stat = if (future) null else WorkspaceLogic.dayStat(ws, date)
-                        val complete = stat?.complete() == true
-                        val fill = when {
-                            future -> Color.White
-                            stat == null || stat.planned == 0 -> Color(0xFFE6E9EC)
-                            complete -> gitGreen(stat.planned)
-                            date == today -> Color(0xFFF2C14E)
-                            else -> Color(0xFFE8A15C)
-                        }
+        BoxWithConstraints(modifier = Modifier.weight(1f)) {
+            val viewportW = maxWidth
+            val density = LocalDensity.current
+            LaunchedEffect(Unit) {
+                val target = (step * todayCol - viewportW * 0.65f).coerceAtLeast(0.dp)
+                scroll.scrollTo((target.value * density.density + 0.5f).toInt())
+            }
+            Row(modifier = Modifier.horizontalScroll(scroll)) {
+                var prevMonth = -1
+                for (col in 0 until totalWeeks) {
+                    val monday = startMonday.plusDays((col * 7).toLong())
+                    val showMonth = monday.year == today.year && monday.monthValue != prevMonth
+                    prevMonth = monday.monthValue
+                    Column(modifier = Modifier.width(step)) {
                         Box(
-                            modifier = Modifier.size(step),
-                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.height(18.dp).fillMaxWidth(),
+                            contentAlignment = Alignment.BottomStart,
                         ) {
+                            if (showMonth) {
+                                Text(
+                                    text = monday.format(monthFmt),
+                                    fontSize = 10.sp,
+                                    color = Muted,
+                                    fontFamily = ManropeFamily,
+                                )
+                            }
+                        }
+                        for (row in 0..6) {
+                            val date = startMonday.plusDays((col * 7 + row).toLong())
+                            val preYear = date.year < today.year
+                            val future = date.isAfter(today)
+                            val stat = if (future || preYear) null else WorkspaceLogic.dayStat(ws, date)
+                            val complete = stat?.complete() == true
+                            val fill = when {
+                                preYear -> Color(0xFFE6E9EC)
+                                future -> Color.White
+                                stat == null || stat.planned == 0 -> Color(0xFFE6E9EC)
+                                complete -> gitGreen(stat.planned)
+                                date == today -> Color(0xFFF2C14E)
+                                else -> Color(0xFFE8A15C)
+                            }
                             Box(
-                                modifier = Modifier
-                                    .size(cell)
-                                    .clip(RoundedCornerShape(corner))
-                                    .background(fill)
-                                    .then(
-                                        when {
-                                            future -> Modifier.border(
-                                                1.dp, Color(0xFFD8DDE3), RoundedCornerShape(corner)
-                                            )
-                                            date == today && !complete -> Modifier.border(
-                                                2.dp, Color(0xFFB45309), RoundedCornerShape(corner)
-                                            )
-                                            else -> Modifier
-                                        }
-                                    )
-                                    .clickable(enabled = !future) { onDayTap(date) }
-                            )
+                                modifier = Modifier.size(step),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(cell)
+                                        .clip(RoundedCornerShape(corner))
+                                        .background(fill)
+                                        .then(
+                                            when {
+                                                future && !preYear -> Modifier.border(
+                                                    1.dp, Color(0xFFD8DDE3), RoundedCornerShape(corner)
+                                                )
+                                                date == today && !complete -> Modifier.border(
+                                                    2.dp, Color(0xFFB45309), RoundedCornerShape(corner)
+                                                )
+                                                else -> Modifier
+                                            }
+                                        )
+                                        .clickable(enabled = !future && !preYear) { onDayTap(date) }
+                                )
+                            }
                         }
                     }
                 }
@@ -489,7 +505,6 @@ fun MomentumHeatmap(
     }
 }
 
-/** GitHub-light intensity ramp for completed days. */
 fun gitGreen(planned: Int): Color = when {
     planned <= 1 -> Color(0xFF9BE9A8)
     planned == 2 -> Color(0xFF40C463)

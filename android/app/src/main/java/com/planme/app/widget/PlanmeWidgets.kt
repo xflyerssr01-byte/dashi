@@ -130,9 +130,9 @@ class OpenTodayAction : ActionCallback {
     }
 }
 
-/** Large widget (~4x3): the full GitHub-style Momentum grid on the home
- *  screen — fixed-size day boxes (15 weeks, ending on the current week
- *  with today gold-ringed), so it renders identically at any launcher size. */
+/** Grid widget (2x1): a compact GitHub-style mini grid ending today.
+ *  No titles or branding inside the widget — just the day boxes, with
+ *  today's count and streak as a tiny footer. */
 class PlanmeWidget : GlanceAppWidget() {
 
     override val sizeMode: SizeMode = SizeMode.Exact
@@ -143,173 +143,79 @@ class PlanmeWidget : GlanceAppWidget() {
         val today = LocalDate.now()
 
         provideContent {
-            // Fixed geometry (no width-derived sizing): 15 week columns of
-            // 16dp with 13dp boxes — large, clear GitHub-style squares.
-            val weeks = 15
-            val step = 16.dp
-            val cell = 13.dp
+            // Fixed mini geometry for a 2x1 widget: 20 week-columns of
+            // 11dp steps with 9dp boxes and clear gaps between them.
+            val weeks = 20
+            val step = 11.dp
+            val cell = 9.dp
             val todayMonday = today.minusDays((today.dayOfWeek.value - 1).toLong())
             val start = todayMonday.minusWeeks((weeks - 1).toLong())
-            val monthFmt = DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH)
 
             Box(
                 modifier = GlanceModifier
                     .fillMaxSize()
                     .background(WidgetBg)
                     .clickable(actionRunCallback<OpenTodayAction>())
-                    .padding(12.dp),
+                    .padding(10.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Column(modifier = GlanceModifier.fillMaxSize()) {
-                    Row(
-                        modifier = GlanceModifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Image(
-                            provider = ImageProvider(R.mipmap.ic_launcher),
-                            contentDescription = null,
-                            modifier = GlanceModifier.size(22.dp),
-                        )
-                        Spacer(modifier = GlanceModifier.width(8.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Row {
+                        for (col in 0 until weeks) {
+                            Column(modifier = GlanceModifier.width(step)) {
+                                for (row in 0..6) {
+                                    val date = start.plusDays((col * 7 + row).toLong())
+                                    val future = date.isAfter(today)
+                                    val stat = if (future) null else WorkspaceLogic.dayStat(ws, date)
+                                    val complete = stat?.complete() == true
+                                    val fill = when {
+                                        future -> WidgetFuture
+                                        stat == null || stat.planned == 0 -> WidgetEmpty
+                                        complete -> widgetGreenShade(stat.planned)
+                                        date == today -> WidgetTodayCell
+                                        else -> WidgetMissed
+                                    }
+                                    Box(
+                                        modifier = GlanceModifier.height(step).fillMaxWidth(),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        if (date == today && !complete) {
+                                            Box(
+                                                modifier = GlanceModifier
+                                                    .size(cell)
+                                                    .background(WidgetAmber),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                Box(
+                                                    modifier = GlanceModifier
+                                                        .size(cell - 2.dp)
+                                                        .background(fill),
+                                                ) {}
+                                            }
+                                        } else {
+                                            Box(
+                                                modifier = GlanceModifier
+                                                    .size(cell)
+                                                    .background(fill),
+                                            ) {}
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = GlanceModifier.height(6.dp))
+
+                    Row(modifier = GlanceModifier.fillMaxWidth()) {
                         Text(
-                            text = "Momentum",
-                            style = TextStyle(
-                                color = ColorProvider(WidgetText),
-                                fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold,
-                            ),
+                            text = "${snap.done}/${snap.planned} today",
+                            style = TextStyle(color = ColorProvider(WidgetMuted), fontSize = 9.sp),
                         )
                         Spacer(modifier = GlanceModifier.defaultWeight())
                         Text(
                             text = streakLine(snap),
-                            style = TextStyle(color = ColorProvider(WidgetMuted), fontSize = 11.sp),
-                        )
-                    }
-
-                    Spacer(modifier = GlanceModifier.height(8.dp))
-
-                    Row(modifier = GlanceModifier.fillMaxWidth()) {
-                        Column(modifier = GlanceModifier.width(26.dp)) {
-                            Spacer(modifier = GlanceModifier.height(12.dp))
-                            for (row in 0..6) {
-                                Box(
-                                    modifier = GlanceModifier.height(step).fillMaxWidth(),
-                                    contentAlignment = Alignment.CenterEnd,
-                                ) {
-                                    if (row == 0 || row == 2 || row == 4) {
-                                        Text(
-                                            text = if (row == 0) "Mon" else if (row == 2) "Wed" else "Fri",
-                                            style = TextStyle(
-                                                color = ColorProvider(WidgetMuted),
-                                                fontSize = 8.sp,
-                                            ),
-                                            modifier = GlanceModifier.padding(end = 5.dp),
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                        Row {
-                            var prevMonth = -1
-                            for (col in 0 until weeks) {
-                                val monday = start.plusDays((col * 7).toLong())
-                                val monthValue = monday.monthValue
-                                val showMonth = monthValue != prevMonth
-                                prevMonth = monthValue
-                                Column(modifier = GlanceModifier.width(step)) {
-                                    Box(
-                                        modifier = GlanceModifier.height(12.dp).fillMaxWidth(),
-                                    ) {
-                                        if (showMonth) {
-                                            Text(
-                                                text = monday.format(monthFmt),
-                                                style = TextStyle(
-                                                    color = ColorProvider(WidgetMuted),
-                                                    fontSize = 8.sp,
-                                                ),
-                                            )
-                                        }
-                                    }
-                                    for (row in 0..6) {
-                                        val date = start.plusDays((col * 7 + row).toLong())
-                                        val future = date.isAfter(today)
-                                        val stat = if (future) null else WorkspaceLogic.dayStat(ws, date)
-                                        val complete = stat?.complete() == true
-                                        val fill = when {
-                                            future -> WidgetFuture
-                                            stat == null || stat.planned == 0 -> WidgetEmpty
-                                            complete -> widgetGreenShade(stat.planned)
-                                            date == today -> WidgetTodayCell
-                                            else -> WidgetMissed
-                                        }
-                                        Box(
-                                            modifier = GlanceModifier.height(step).fillMaxWidth(),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            if (date == today && !complete) {
-                                                Box(
-                                                    modifier = GlanceModifier
-                                                        .size(cell)
-                                                        .background(WidgetAmber),
-                                                    contentAlignment = Alignment.Center,
-                                                ) {
-                                                    Box(
-                                                        modifier = GlanceModifier
-                                                            .size(cell - 3.dp)
-                                                            .background(fill),
-                                                    ) {}
-                                                }
-                                            } else {
-                                                Box(
-                                                    modifier = GlanceModifier
-                                                        .size(cell)
-                                                        .background(fill),
-                                                ) {}
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    Spacer(modifier = GlanceModifier.height(8.dp))
-
-                    Row(
-                        modifier = GlanceModifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "Less",
                             style = TextStyle(color = ColorProvider(WidgetMuted), fontSize = 9.sp),
-                        )
-                        Spacer(modifier = GlanceModifier.width(6.dp))
-                        Box(modifier = GlanceModifier.size(9.dp).background(WidgetEmpty)) {}
-                        Spacer(modifier = GlanceModifier.width(3.dp))
-                        for (n in 1..4) {
-                            Box(
-                                modifier = GlanceModifier.size(9.dp).background(widgetGreenShade(n)),
-                            ) {}
-                            Spacer(modifier = GlanceModifier.width(3.dp))
-                        }
-                        Text(
-                            text = "More",
-                            style = TextStyle(color = ColorProvider(WidgetMuted), fontSize = 9.sp),
-                        )
-                        Spacer(modifier = GlanceModifier.defaultWeight())
-                        val shortStatus = when {
-                            snap.complete -> "Today is green"
-                            !snap.hasAnyTasksToday -> "No tasks today"
-                            snap.planned - snap.done == 1 -> "1 left to green"
-                            else -> "${snap.planned - snap.done} left to green"
-                        }
-                        Text(
-                            text = "${snap.done}/${snap.planned} today · $shortStatus",
-                            style = TextStyle(
-                                color = ColorProvider(if (snap.complete) WidgetGlow else WidgetText),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Medium,
-                            ),
-                            maxLines = 1,
                         )
                     }
                 }
@@ -354,15 +260,6 @@ class PlanmeSmallWidget : GlanceAppWidget() {
                         modifier = GlanceModifier.size(30.dp),
                     )
                     Spacer(modifier = GlanceModifier.height(8.dp))
-                    Text(
-                        text = "PLANME",
-                        style = TextStyle(
-                            color = ColorProvider(WidgetGlow),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                        ),
-                    )
-                    Spacer(modifier = GlanceModifier.height(6.dp))
                     Text(
                         text = if (snap.complete) "Green" else "${snap.done}/${snap.planned}",
                         style = TextStyle(

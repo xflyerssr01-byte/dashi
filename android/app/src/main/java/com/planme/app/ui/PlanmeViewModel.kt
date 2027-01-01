@@ -19,6 +19,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 
 /**
@@ -33,12 +35,58 @@ class PlanmeViewModel(application: Application) : AndroidViewModel(application) 
 
     private var persistJob: Job? = null
 
+    private val saveMutex = Mutex()
+
     /** Immediate persist + widget refresh (tasks, creates, deletes). */
     private fun commit(next: WorkspaceData) {
         workspace.value = next
         persistJob?.cancel()
-        viewModelScope.launch(Dispatchers.IO) {
-            store.save(next)
+        persistJob = viewModelScope.launch(Dispatchers.IO) {
+            saveMutex.withLock { store.save(next) }
+            WidgetUpdater.updateAll(getApplication())
+        }
+    }
+
+    /** Save the latest in-memory workspace right now. Called when the
+     *  editor closes so typed text can never be lost to the debounce. */
+    fun flushPending() {
+        persistJob?.cancel()
+        val snapshot = workspace.value
+        persistJob = viewModelScope.launch(Dispatchers.IO) {
+            saveMutex.withLock { store.save(snapshot) }
+            WidgetUpdater.updateAll(getApplication())
+        }
+    }
+
+    /** Apply editor keystrokes directly against the latest workspace state
+     *  (never a stale snapshot), debouncing only the disk write. */
+    fun applyLocalEdit(
+        id: String,
+        title: String,
+        body: String,
+        tags: List<String>,
+        favorite: Boolean,
+        lang: ScriptLang,
+    ) {
+        val next = workspace.value.copy(
+            items = workspace.value.items.map { item ->
+                if (item.id == id) {
+                    item.copy(
+                        title = title,
+                        body = body,
+                        tags = tags,
+                        favorite = favorite,
+                        lang = lang,
+                        updatedAt = nowIso(),
+                    )
+                } else item
+            }
+        )
+        workspace.value = next
+        persistJob?.cancel()
+        persistJob = viewModelScope.launch(Dispatchers.IO) {
+            delay(800)
+            saveMutex.withLock { store.save(next) }
             WidgetUpdater.updateAll(getApplication())
         }
     }
@@ -50,7 +98,7 @@ class PlanmeViewModel(application: Application) : AndroidViewModel(application) 
         persistJob?.cancel()
         persistJob = viewModelScope.launch(Dispatchers.IO) {
             delay(800)
-            store.save(next)
+            saveMutex.withLock { store.save(next) }
             WidgetUpdater.updateAll(getApplication())
         }
     }

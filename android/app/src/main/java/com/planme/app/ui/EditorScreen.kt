@@ -104,23 +104,32 @@ fun EditorScreen(
     fun currentItem() = ws.items.find { it.id == itemId } ?: item
 
     fun sync(immediate: Boolean = false) {
-        val cur = currentItem()
-        vm.updateItem(
-            cur.copy(
-                title = title.text,
-                body = body.text,
-                tags = tags.toList(),
-                favorite = favorite,
-                lang = lang,
-            ),
-            immediate = immediate,
-        )
+        if (immediate) {
+            val cur = currentItem()
+            vm.updateItem(
+                cur.copy(
+                    title = title.text,
+                    body = body.text,
+                    tags = tags.toList(),
+                    favorite = favorite,
+                    lang = lang,
+                ),
+                immediate = true,
+            )
+        } else {
+            vm.applyLocalEdit(itemId, title.text, body.text, tags.toList(), favorite, lang)
+        }
     }
 
     LaunchedEffect(itemId) {
         if (item.title == kind.defaultTitle) {
             runCatching { titleFocus.requestFocus() }
         }
+    }
+
+    // Never lose typed text: flush the debounced save when leaving the editor.
+    DisposableEffect(itemId) {
+        onDispose { vm.flushPending() }
     }
 
     fun submitTag() {
@@ -407,11 +416,12 @@ fun EditorScreen(
                             body = it
                             sync()
                         },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 340.dp),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 520.dp),
+                        placeholder = { Text("Start writing…", fontSize = 16.sp, color = Faint) },
                         textStyle = TextStyle(
                             fontFamily = ManropeFamily,
-                            fontSize = 15.sp,
-                            lineHeight = 23.sp,
+                            fontSize = 16.sp,
+                            lineHeight = 25.sp,
                             color = Ink,
                         ),
                         shape = RoundedCornerShape(16.dp),

@@ -1,6 +1,6 @@
 [package]
 name = "planme"
-version = "1.1.1"
+version = "1.1.3"
 edition = "2021"
 description = "Planme — a calm, single-window workspace for docs, notes, and daily tasks (Windows XP theme)."
 license = "MIT"

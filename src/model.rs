@@ -356,8 +356,8 @@ impl ItemKind {
 
     pub fn starter_body(self) -> &'static str {
         match self {
-            ItemKind::Doc => "# Start with a thought\n\nWrite freely. Markdown works here — **bold**, *italic*, lists, and quotes.\n\n- [ ] Add your first point\n",
-            ItemKind::Note => "A quick thought...\n\n- [ ] Turn this into a next step\n",
+            ItemKind::Doc => "",
+            ItemKind::Note => "",
             ItemKind::Script => "// A fresh script. Press Run to see it come alive.\nconsole.log(\"Hello from Planme\");\n",
         }
     }

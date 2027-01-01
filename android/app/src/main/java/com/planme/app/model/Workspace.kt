@@ -22,8 +22,8 @@ enum class ItemKind(val label: String, val plural: String, val defaultTitle: Str
     Script("Script", "Scripts", "untitled.js");
 
     fun starterBody(): String = when (this) {
-        Doc -> "# Start with a thought\n\nWrite freely. Markdown works here — **bold**, *italic*, lists, and quotes.\n\n- [ ] Add your first point\n"
-        Note -> "A quick thought...\n\n- [ ] Turn this into a next step\n"
+        Doc -> ""
+        Note -> ""
         Script -> ScriptLang.JavaScript.starterBody()
     }
 }
@@ -332,17 +332,24 @@ class WorkspaceStore(private val context: Context) {
         if (!file.exists()) WorkspaceData(owner = "friend")
         else runCatching { fromJson(JSONObject(file.readText())) }.getOrDefault(WorkspaceData())
 
+    private val saveLock = Any()
+
     fun save(ws: WorkspaceData) {
-        runCatching {
-            val dir = context.filesDir
-            if (!dir.exists()) dir.mkdirs()
-            val tmp = File(dir, "workspace.json.tmp")
-            tmp.writeText(toJson(ws).toString())
-            // Atomic-ish replace, mirroring the desktop writer.
-            if (!tmp.renameTo(file)) {
-                file.writeText(tmp.readText())
-                tmp.delete()
-            }
+        synchronized(saveLock) {
+            runCatching {
+                val dir = context.filesDir
+                if (!dir.exists()) dir.mkdirs()
+                // Unique temp name per writer so concurrent saves can never
+                // truncate each other's file (the old shared tmp name could
+                // corrupt workspace.json when two saves overlapped).
+                val tmp = File(dir, "workspace.json.tmp.${System.nanoTime()}")
+                tmp.writeText(toJson(ws).toString())
+                // Atomic-ish replace, mirroring the desktop writer.
+                if (!tmp.renameTo(file)) {
+                    file.writeText(tmp.readText())
+                    tmp.delete()
+                }
+            }.onFailure { android.util.Log.e("PlanmeStore", "workspace save failed", it) }
         }
     }
 

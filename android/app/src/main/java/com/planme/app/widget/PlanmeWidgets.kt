@@ -49,18 +49,18 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// Widget palette matches the desktop Momentum panel (XP Luna blue).
-private val WidgetBg = Color(0xFF0F4BD8)
-private val WidgetPanelLine = Color(0xFF6FA0F5)
-private val WidgetText = Color(0xFFFFFFFF)
-private val WidgetMuted = Color(0xFFBFD6FF)
-private val WidgetEmpty = Color(0xFF1B3F88)
-private val WidgetFuture = Color(0xFF27549E)
-private val WidgetMissed = Color(0xFF9C6B30)
-private val WidgetTodayCell = Color(0xFF986C30)
-private val WidgetGlow = Color(0xFF8EE3AE)
-private val WidgetGreen = Color(0xFF4CD18A)
+// Widget palette matches the GitHub dark contributions graph.
+private val WidgetBg = Color(0xFF0D1117)
+private val WidgetPanelLine = Color(0xFF2D333B)
+private val WidgetText = Color(0xFFF0F6FC)
+private val WidgetMuted = Color(0xFF8B949E)
+private val WidgetGlow = Color(0xFF39D353)
+private val WidgetGreen = Color(0xFF26A641)
 private val WidgetAmber = Color(0xFFE3B34C)
+private val WidgetEmpty = Color(0xFF26313F)
+private val WidgetFuture = Color(0xFF1B2432)
+private val WidgetMissed = Color(0xFFC97B3D)
+private val WidgetTodayCell = Color(0xFF986C30)
 
 object WidgetUpdater {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -130,8 +130,9 @@ class OpenTodayAction : ActionCallback {
     }
 }
 
-/** Large widget (~4x3): the full Momentum heatmap grid so every day box is
- *  visible on the home screen, ending on the current week (today ringed). */
+/** Large widget (~4x4): the full GitHub-style Momentum grid on the home
+ *  screen — big day boxes, greens for done days, ending on the current
+ *  week with today ringed in gold. */
 class PlanmeWidget : GlanceAppWidget() {
 
     override val sizeMode: SizeMode = SizeMode.Exact
@@ -143,11 +144,11 @@ class PlanmeWidget : GlanceAppWidget() {
 
         provideContent {
             val size = LocalSize.current
-            // Leave room for padding (14dp x2) and the weekday-label column.
-            val weeks = ((size.width - 52.dp) / 13.dp).toInt().coerceIn(14, 26)
-            val availW = size.width - 28.dp - 24.dp
+            // Bigger boxes: about 18dp per week column, 14-24 weeks visible.
+            val weeks = ((size.width - 52.dp) / 18.dp).toInt().coerceIn(14, 24)
+            val availW = size.width - 28.dp - 26.dp
             val step = availW / weeks
-            val cell = step * 0.78f
+            val cell = step * 0.82f
             val todayMonday = today.minusDays((today.dayOfWeek.value - 1).toLong())
             val start = todayMonday.minusWeeks((weeks - 1).toLong())
             val monthFmt = DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH)
@@ -160,7 +161,6 @@ class PlanmeWidget : GlanceAppWidget() {
                     .padding(14.dp),
             ) {
                 Column(modifier = GlanceModifier.fillMaxSize()) {
-                    // Header: brand + streak.
                     Row(
                         modifier = GlanceModifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -175,7 +175,7 @@ class PlanmeWidget : GlanceAppWidget() {
                             text = "Momentum",
                             style = TextStyle(
                                 color = ColorProvider(WidgetText),
-                                fontSize = 16.sp,
+                                fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold,
                             ),
                         )
@@ -188,10 +188,9 @@ class PlanmeWidget : GlanceAppWidget() {
 
                     Spacer(modifier = GlanceModifier.height(10.dp))
 
-                    // Heatmap grid: rows Mon-Sun, columns = weeks ending today.
                     Row(modifier = GlanceModifier.fillMaxWidth()) {
-                        Column(modifier = GlanceModifier.width(24.dp)) {
-                            Spacer(modifier = GlanceModifier.height(12.dp))
+                        Column(modifier = GlanceModifier.width(26.dp)) {
+                            Spacer(modifier = GlanceModifier.height(13.dp))
                             for (row in 0..6) {
                                 Box(
                                     modifier = GlanceModifier.height(step).fillMaxWidth(),
@@ -202,9 +201,9 @@ class PlanmeWidget : GlanceAppWidget() {
                                             text = if (row == 0) "Mon" else if (row == 2) "Wed" else "Fri",
                                             style = TextStyle(
                                                 color = ColorProvider(WidgetMuted),
-                                                fontSize = 8.sp,
+                                                fontSize = 9.sp,
                                             ),
-                                            modifier = GlanceModifier.padding(end = 4.dp),
+                                            modifier = GlanceModifier.padding(end = 5.dp),
                                         )
                                     }
                                 }
@@ -219,14 +218,14 @@ class PlanmeWidget : GlanceAppWidget() {
                                 prevMonth = monthValue
                                 Column(modifier = GlanceModifier.width(step)) {
                                     Box(
-                                        modifier = GlanceModifier.height(12.dp).fillMaxWidth(),
+                                        modifier = GlanceModifier.height(13.dp).fillMaxWidth(),
                                     ) {
                                         if (showMonth) {
                                             Text(
                                                 text = monday.format(monthFmt),
                                                 style = TextStyle(
                                                     color = ColorProvider(WidgetMuted),
-                                                    fontSize = 8.sp,
+                                                    fontSize = 9.sp,
                                                 ),
                                             )
                                         }
@@ -248,7 +247,6 @@ class PlanmeWidget : GlanceAppWidget() {
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             if (date == today && !complete) {
-                                                // Gold ring around today's cell.
                                                 Box(
                                                     modifier = GlanceModifier
                                                         .size(cell)
@@ -257,7 +255,7 @@ class PlanmeWidget : GlanceAppWidget() {
                                                 ) {
                                                     Box(
                                                         modifier = GlanceModifier
-                                                            .size(cell - 2.dp)
+                                                            .size(cell - 3.dp)
                                                             .background(fill),
                                                     ) {}
                                                 }
@@ -275,9 +273,8 @@ class PlanmeWidget : GlanceAppWidget() {
                         }
                     }
 
-                    Spacer(modifier = GlanceModifier.height(8.dp))
+                    Spacer(modifier = GlanceModifier.height(10.dp))
 
-                    // Footer: legend + today's status.
                     Row(
                         modifier = GlanceModifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
@@ -287,11 +284,13 @@ class PlanmeWidget : GlanceAppWidget() {
                             style = TextStyle(color = ColorProvider(WidgetMuted), fontSize = 9.sp),
                         )
                         Spacer(modifier = GlanceModifier.width(6.dp))
-                        for (n in 1..5) {
+                        Box(
+                            modifier = GlanceModifier.size(9.dp).background(WidgetEmpty),
+                        ) {}
+                        Spacer(modifier = GlanceModifier.width(3.dp))
+                        for (n in 1..4) {
                             Box(
-                                modifier = GlanceModifier
-                                    .size(8.dp)
-                                    .background(widgetGreenShade(n)),
+                                modifier = GlanceModifier.size(9.dp).background(widgetGreenShade(n)),
                             ) {}
                             Spacer(modifier = GlanceModifier.width(3.dp))
                         }
@@ -300,29 +299,22 @@ class PlanmeWidget : GlanceAppWidget() {
                             style = TextStyle(color = ColorProvider(WidgetMuted), fontSize = 9.sp),
                         )
                         Spacer(modifier = GlanceModifier.defaultWeight())
+                        val shortStatus = when {
+                            snap.complete -> "Today is green"
+                            !snap.hasAnyTasksToday -> "No tasks today"
+                            snap.planned - snap.done == 1 -> "1 left to green"
+                            else -> "${snap.planned - snap.done} left to green"
+                        }
                         Text(
-                            text = "${snap.done}/${snap.planned} · ${statusLine(snap)}",
+                            text = "${snap.done}/${snap.planned} today · $shortStatus",
                             style = TextStyle(
                                 color = ColorProvider(if (snap.complete) WidgetGlow else WidgetText),
-                                fontSize = 10.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium,
                             ),
                             maxLines = 1,
                         )
                     }
-
-                    Spacer(modifier = GlanceModifier.height(4.dp))
-
-                    Text(
-                        text = when {
-                            snap.complete -> "Every task done — lovely work today."
-                            snap.nextTitle != null -> "Next: ${snap.nextTitle}"
-                            snap.hasAnyTasksToday -> "Tap to open today in Planme."
-                            else -> "Tap to plan today in Planme."
-                        },
-                        style = TextStyle(color = ColorProvider(WidgetMuted), fontSize = 10.sp),
-                        maxLines = 1,
-                    )
                 }
             }
         }
@@ -330,11 +322,10 @@ class PlanmeWidget : GlanceAppWidget() {
 }
 
 private fun widgetGreenShade(planned: Int): Color = when {
-    planned <= 1 -> Color(0xFF1F7953)
-    planned == 2 -> Color(0xFF269261)
-    planned == 3 -> Color(0xFF31AD73)
-    planned == 4 -> Color(0xFF48CA89)
-    else -> Color(0xFF77E3A6)
+    planned <= 1 -> Color(0xFF006D32)
+    planned == 2 -> Color(0xFF26A641)
+    planned == 3 -> Color(0xFF39D353)
+    else -> Color(0xFF56D364)
 }
 
 /** Small widget (~2×2): brand, count, progress bar, streak. */

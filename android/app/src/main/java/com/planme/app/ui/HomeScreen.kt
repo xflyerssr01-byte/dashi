@@ -149,7 +149,7 @@ fun HomeScreen(
         }
 
         // ---- Momentum hero ----------------------------------------------
-        MomentumCard(vm, ws, today, onOpenPlanner)
+        MomentumSection(vm, ws, today, onOpenPlanner)
 
         // ---- Today's focus ----------------------------------------------
         PlanmeCard(modifier = Modifier.fillMaxWidth()) {
@@ -457,7 +457,7 @@ fun CycleChip(label: String, dotColor: Color, soft: Color, ink: Color, onClick: 
 }
 
 @Composable
-private fun MomentumCard(
+private fun MomentumSection(
     vm: PlanmeViewModel,
     ws: WorkspaceData,
     today: LocalDate,
@@ -465,138 +465,132 @@ private fun MomentumCard(
 ) {
     val stat = remember(ws, today) { WorkspaceLogic.dayStat(ws, today) }
     val complete = stat.complete()
+    val cur = WorkspaceLogic.currentStreak(ws, today)
+    val best = WorkspaceLogic.bestStreak(ws, today)
+    val rate = WorkspaceLogic.completionRate(ws, today, 30)
+    val allGreen = WorkspaceLogic.greenDaysTotal(ws, today)
+    fun dayLabel(n: Int) = if (n == 1) "$n day" else "$n days"
 
-    Surface(
-        shape = RoundedCornerShape(26.dp),
-        color = HeroBg,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column(modifier = Modifier.padding(20.dp)) {
-            TrackedEyebrow("CONSISTENCY, QUIETLY KEPT", color = GreenGlow, fontSize = 9)
-            Spacer(Modifier.height(6.dp))
-            Text("Momentum", fontFamily = SerifFamily, fontSize = 34.sp, color = HeroText)
+    // No card/box: Momentum sits directly on the white page, grid big and
+    // horizontally scrollable (starts at the most recent week).
+    Column {
+        TrackedEyebrow("CONSISTENCY, QUIETLY KEPT", color = GreenDark, fontSize = 9)
+        Spacer(Modifier.height(6.dp))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text("Momentum", fontFamily = SerifFamily, fontSize = 34.sp, color = Ink)
+            Spacer(Modifier.weight(1f))
             Text(
-                text = "A square turns green only when every task for that day is done.",
-                fontSize = 12.sp,
-                color = HeroMuted,
+                text = "${dayLabel(cur)} streak",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = GreenDark,
                 fontFamily = ManropeFamily,
             )
-            Spacer(Modifier.height(16.dp))
+        }
+        Text(
+            text = "A square turns green only when every task for that day is done. Scroll sideways; tap any day to open its plan.",
+            fontSize = 12.5.sp,
+            color = Muted,
+            fontFamily = ManropeFamily,
+        )
+        Spacer(Modifier.height(14.dp))
 
-            MomentumHeatmap(ws = ws, today = today, onDayTap = onOpenPlanner, weeks = 26)
+        MomentumHeatmap(ws = ws, today = today, onDayTap = onOpenPlanner, weeks = 40)
 
-            Spacer(Modifier.height(12.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Less", fontSize = 10.sp, color = HeroMuted, fontFamily = ManropeFamily)
-                Spacer(Modifier.width(8.dp))
-                for (n in 1..5) {
-                    Box(
-                        Modifier.size(10.dp).clip(RoundedCornerShape(3.dp)).background(greenShade(n))
-                    )
-                    Spacer(Modifier.width(4.dp))
-                }
-                Text("More", fontSize = 10.sp, color = HeroMuted, fontFamily = ManropeFamily)
-                Spacer(Modifier.weight(1f))
-                Text(
-                    "Tap any day to open its plan",
-                    fontSize = 10.sp,
-                    color = HeroMuted,
-                    fontFamily = ManropeFamily,
-                    maxLines = 1,
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Less", fontSize = 10.5.sp, color = Muted, fontFamily = ManropeFamily)
+            Spacer(Modifier.width(8.dp))
+            for (n in 1..4) {
+                Box(
+                    Modifier.size(12.dp).clip(RoundedCornerShape(3.dp)).background(gitGreen(n))
                 )
+                Spacer(Modifier.width(4.dp))
             }
+            Text("More", fontSize = 10.5.sp, color = Muted, fontFamily = ManropeFamily)
+            Spacer(Modifier.weight(1f))
+            Text(
+                text = "$allGreen green days",
+                fontSize = 11.sp,
+                color = Muted,
+                fontFamily = ManropeFamily,
+            )
+        }
 
-            Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.height(18.dp))
 
-            // Today's progress panel (stacks under the grid on mobile).
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = HeroPanel,
-                border = androidx.compose.foundation.BorderStroke(1.dp, HeroPanelLine),
-                modifier = Modifier.fillMaxWidth().clickable { onOpenPlanner(today) },
-            ) {
-                Column(modifier = Modifier.padding(18.dp)) {
-                    Row {
-                        TrackedEyebrow("TODAY'S PROGRESS", color = HeroMuted, fontSize = 8)
-                        Spacer(Modifier.weight(1f))
-                        val tag = "${today.dayOfWeek.name.take(3).uppercase(Locale.ENGLISH)} ${today.dayOfMonth}"
-                        TrackedEyebrow(tag, color = GreenGlow, fontSize = 8)
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    Row(verticalAlignment = Alignment.Bottom) {
-                        Text(
-                            text = "${stat.done}",
-                            fontFamily = SerifFamily,
-                            fontSize = 42.sp,
-                            color = HeroText,
-                        )
-                        Text(
-                            text = " / ${stat.planned}",
-                            fontFamily = SerifFamily,
-                            fontSize = 26.sp,
-                            color = HeroMuted,
-                        )
-                    }
-                    Text(
-                        if (stat.planned == 1) "task complete" else "tasks complete",
-                        fontSize = 12.sp,
-                        color = HeroMuted,
-                        fontFamily = ManropeFamily,
+        // Today's progress (plain, no panel box).
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.clickable { onOpenPlanner(today) },
+        ) {
+            Text(
+                text = "${stat.done}",
+                fontFamily = SerifFamily,
+                fontSize = 42.sp,
+                color = Ink,
+            )
+            Text(
+                text = " / ${stat.planned}",
+                fontFamily = SerifFamily,
+                fontSize = 26.sp,
+                color = Muted,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    if (stat.planned == 1) "task complete" else "tasks complete",
+                    fontSize = 12.sp,
+                    color = Muted,
+                    fontFamily = ManropeFamily,
+                )
+                val (dotColor, status, statusColor) = when {
+                    complete -> Triple(Color(0xFF216E39), "Today is green — every task done.", Color(0xFF216E39))
+                    stat.planned == 0 -> Triple(Muted, "No tasks planned for today yet.", Muted)
+                    stat.remaining() == 1 -> Triple(Amber, "1 task left to turn today green.", Ink)
+                    else -> Triple(
+                        Amber,
+                        "${stat.remaining()} tasks left to turn today green.",
+                        Ink,
                     )
-                    Spacer(Modifier.height(10.dp))
-                    ProgressTrack(
-                        ratio = stat.ratio(),
-                        trackColor = HeroPanelLine,
-                        fillColor = if (complete) GreenGlow else GreenBright,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    val (dotColor, status, statusColor) = when {
-                        complete -> Triple(GreenGlow, "Today is green — every task done.", GreenGlow)
-                        stat.planned == 0 -> Triple(HeroMuted, "No tasks planned for today yet.", HeroMuted)
-                        stat.remaining() == 1 -> Triple(AmberBright, "1 task left to turn today green.", HeroText)
-                        else -> Triple(
-                            AmberBright,
-                            "${stat.remaining()} tasks left to turn today green.",
-                            HeroText,
-                        )
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(Modifier.size(7.dp).clip(CircleShape).background(dotColor))
-                        Spacer(Modifier.width(8.dp))
-                        Text(status, fontSize = 12.sp, color = statusColor, fontFamily = ManropeFamily)
-                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(dotColor))
+                    Spacer(Modifier.width(7.dp))
+                    Text(status, fontSize = 12.5.sp, color = statusColor, fontFamily = ManropeFamily)
+                }
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        ProgressTrack(
+            ratio = stat.ratio(),
+            trackColor = Color(0xFFE6E9EC),
+            fillColor = if (complete) Color(0xFF30A14E) else Green,
+        )
 
-                    Spacer(Modifier.height(14.dp))
-                    HorizontalDivider(color = HeroPanelLine)
-                    Spacer(Modifier.height(14.dp))
+        Spacer(Modifier.height(16.dp))
+        HorizontalDivider(color = BorderColor)
+        Spacer(Modifier.height(14.dp))
 
-                    val cur = WorkspaceLogic.currentStreak(ws, today)
-                    val best = WorkspaceLogic.bestStreak(ws, today)
-                    val rate = WorkspaceLogic.completionRate(ws, today, 30)
-                    val allGreen = WorkspaceLogic.greenDaysTotal(ws, today)
-                    fun dayLabel(n: Int) = if (n == 1) "$n day" else "$n days"
-                    val stats = listOf(
-                        "CURRENT STREAK" to dayLabel(cur),
-                        "BEST STREAK" to dayLabel(best),
-                        "30-DAY RATE" to "${(rate * 100).toInt()}%",
-                        "GREEN DAYS" to "$allGreen",
-                    )
-                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        for (rowStart in 0..2 step 2) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                for (i in rowStart until minOf(rowStart + 2, stats.size)) {
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        TrackedEyebrow(stats[i].first, color = HeroMuted, fontSize = 8)
-                                        Spacer(Modifier.height(3.dp))
-                                        Text(
-                                            stats[i].second,
-                                            fontFamily = SerifFamily,
-                                            fontSize = 24.sp,
-                                            color = HeroText,
-                                        )
-                                    }
-                                }
-                            }
+        val stats = listOf(
+            "CURRENT STREAK" to dayLabel(cur),
+            "BEST STREAK" to dayLabel(best),
+            "30-DAY RATE" to "${(rate * 100).toInt()}%",
+            "GREEN DAYS" to "$allGreen",
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            for (rowStart in 0..2 step 2) {
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    for (i in rowStart until minOf(rowStart + 2, stats.size)) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            TrackedEyebrow(stats[i].first, color = Muted, fontSize = 8)
+                            Spacer(Modifier.height(3.dp))
+                            Text(
+                                stats[i].second,
+                                fontFamily = SerifFamily,
+                                fontSize = 24.sp,
+                                color = Ink,
+                            )
                         }
                     }
                 }

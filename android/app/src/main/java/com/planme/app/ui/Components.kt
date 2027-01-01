@@ -4,6 +4,10 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -388,98 +392,95 @@ fun MomentumHeatmap(
     ws: WorkspaceData,
     today: LocalDate,
     onDayTap: (LocalDate) -> Unit,
-    weeks: Int = 26,
+    weeks: Int = 40,
 ) {
-    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-        val labelW = 30.dp
-        val avail = maxWidth - labelW
-        val step = avail / weeks
-        val cell = step * 0.78f
-        val corner = (cell * 0.3f).coerceAtLeast(2.dp)
+    // Big GitHub-style squares on white, scrolling sideways. Starts scrolled
+    // to the most recent week (today's column at the right edge).
+    val step = 26.dp
+    val cell = 20.dp
+    val corner = 5.dp
+    val labelW = 32.dp
+    val scroll = rememberScrollState()
+    LaunchedEffect(Unit) { scroll.scrollTo(Int.MAX_VALUE) }
 
-        val todayMonday = today.minusDays((today.dayOfWeek.value - 1).toLong())
-        val start = todayMonday.minusDays(((weeks - 1) * 7).toLong())
-        val monthFmt = DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH)
+    val todayMonday = today.minusDays((today.dayOfWeek.value - 1).toLong())
+    val start = todayMonday.minusWeeks((weeks - 1).toLong())
+    val monthFmt = DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH)
 
-        Row(modifier = Modifier.fillMaxWidth()) {
-            // Weekday labels (Mon / Wed / Fri), aligned under the month row.
-            Column(modifier = Modifier.width(labelW)) {
-                Spacer(Modifier.height(16.dp))
-                for (row in 0..6) {
-                    Box(
-                        modifier = Modifier.height(step).fillMaxWidth(),
-                        contentAlignment = Alignment.CenterEnd,
-                    ) {
-                        if (row == 0 || row == 2 || row == 4) {
-                            Text(
-                                text = if (row == 0) "Mon" else if (row == 2) "Wed" else "Fri",
-                                fontSize = 9.sp,
-                                color = HeroMuted,
-                                fontFamily = ManropeFamily,
-                                modifier = Modifier.padding(end = 5.dp),
-                            )
-                        }
+    Row(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.width(labelW)) {
+            Spacer(Modifier.height(18.dp))
+            for (row in 0..6) {
+                Box(
+                    modifier = Modifier.height(step).fillMaxWidth(),
+                    contentAlignment = Alignment.CenterEnd,
+                ) {
+                    if (row == 0 || row == 2 || row == 4) {
+                        Text(
+                            text = if (row == 0) "Mon" else if (row == 2) "Wed" else "Fri",
+                            fontSize = 10.sp,
+                            color = Muted,
+                            fontFamily = ManropeFamily,
+                            modifier = Modifier.padding(end = 6.dp),
+                        )
                     }
                 }
             }
-            // Week columns.
-            Row(modifier = Modifier.weight(1f)) {
-                var prevMonth = -1
-                for (col in 0 until weeks) {
-                    val monday = start.plusDays((col * 7).toLong())
-                    val m = monday.monthValue
-                    val showMonth = m != prevMonth
-                    prevMonth = m
-                    Column(modifier = Modifier.width(step)) {
-                        Box(
-                            modifier = Modifier.height(16.dp).fillMaxWidth(),
-                            contentAlignment = Alignment.BottomStart,
-                        ) {
-                            if (showMonth) {
-                                Text(
-                                    text = monday.format(monthFmt),
-                                    fontSize = 9.sp,
-                                    color = HeroMuted,
-                                    fontFamily = ManropeFamily,
-                                )
-                            }
+        }
+        Row(modifier = Modifier.weight(1f).horizontalScroll(scroll)) {
+            var prevMonth = -1
+            for (col in 0 until weeks) {
+                val monday = start.plusDays((col * 7).toLong())
+                val showMonth = monday.monthValue != prevMonth
+                prevMonth = monday.monthValue
+                Column(modifier = Modifier.width(step)) {
+                    Box(
+                        modifier = Modifier.height(18.dp).fillMaxWidth(),
+                        contentAlignment = Alignment.BottomStart,
+                    ) {
+                        if (showMonth) {
+                            Text(
+                                text = monday.format(monthFmt),
+                                fontSize = 10.sp,
+                                color = Muted,
+                                fontFamily = ManropeFamily,
+                            )
                         }
-                        for (row in 0..6) {
-                            val date = start.plusDays((col * 7 + row).toLong())
-                            val future = date.isAfter(today)
-                            val stat = if (future) DayStatUi(0, 0) else {
-                                val s = WorkspaceLogic.dayStat(ws, date)
-                                DayStatUi(s.planned, s.done)
-                            }
-                            val complete = stat.planned > 0 && stat.done >= stat.planned
-                            val fill = when {
-                                future -> HeroFuture
-                                stat.planned == 0 -> HeroEmpty
-                                complete -> greenShade(stat.planned)
-                                date == today -> Color(0xFF986C30)
-                                else -> HeroMissed
-                            }
+                    }
+                    for (row in 0..6) {
+                        val date = start.plusDays((col * 7 + row).toLong())
+                        val future = date.isAfter(today)
+                        val stat = if (future) null else WorkspaceLogic.dayStat(ws, date)
+                        val complete = stat?.complete() == true
+                        val fill = when {
+                            future -> Color.White
+                            stat == null || stat.planned == 0 -> Color(0xFFE6E9EC)
+                            complete -> gitGreen(stat.planned)
+                            date == today -> Color(0xFFF2C14E)
+                            else -> Color(0xFFE8A15C)
+                        }
+                        Box(
+                            modifier = Modifier.size(step),
+                            contentAlignment = Alignment.Center,
+                        ) {
                             Box(
-                                modifier = Modifier.size(step),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                val isToday = date == today
-                                Box(
-                                    modifier = Modifier
-                                        .size(cell)
-                                        .clip(RoundedCornerShape(corner))
-                                        .background(fill)
-                                        .then(
-                                            if (isToday && !complete) {
-                                                Modifier.border(
-                                                    1.4.dp, AmberBright,
-                                                    RoundedCornerShape(corner),
-                                                )
-                                            } else Modifier
-                                        )
-                                        .clickable(enabled = !future) { onDayTap(date) }
-                                )
-                            }
+                                modifier = Modifier
+                                    .size(cell)
+                                    .clip(RoundedCornerShape(corner))
+                                    .background(fill)
+                                    .then(
+                                        when {
+                                            future -> Modifier.border(
+                                                1.dp, Color(0xFFD8DDE3), RoundedCornerShape(corner)
+                                            )
+                                            date == today && !complete -> Modifier.border(
+                                                2.dp, Color(0xFFB45309), RoundedCornerShape(corner)
+                                            )
+                                            else -> Modifier
+                                        }
+                                    )
+                                    .clickable(enabled = !future) { onDayTap(date) }
+                            )
                         }
                     }
                 }
@@ -488,7 +489,14 @@ fun MomentumHeatmap(
     }
 }
 
-private data class DayStatUi(val planned: Int, val done: Int)
+/** GitHub-light intensity ramp for completed days. */
+fun gitGreen(planned: Int): Color = when {
+    planned <= 1 -> Color(0xFF9BE9A8)
+    planned == 2 -> Color(0xFF40C463)
+    planned == 3 -> Color(0xFF30A14E)
+    else -> Color(0xFF216E39)
+}
+
 
 // ---------------------------------------------------------------------------
 // Donut for "Day at a glance"

@@ -1,6 +1,6 @@
 //! Library view for documents, notes, scripts, or everything at once.
 
-use crate::app::{item_meta, kind_noun, paint_card, LibSort, PlanmeApp, View};
+use crate::app::{item_meta, kind_noun, paint_card, LibSort, DashiApp, View};
 use crate::icons::{self, Icon};
 use crate::model::{self, Item, ItemKind};
 use crate::theme;
@@ -59,7 +59,7 @@ fn paint_clipped_paragraph(
     painter.galley(top_left, galley, color);
 }
 
-impl PlanmeApp {
+impl DashiApp {
     pub fn library_ui(&mut self, ui: &mut Ui, content: Rect, kind: Option<ItemKind>, now: f64) {
         let width = content.width();
         let edit_kind = kind.unwrap_or(ItemKind::Doc);
@@ -173,10 +173,10 @@ impl PlanmeApp {
                 } else {
                     theme::mix(theme::BORDER, theme::BORDER_STRONG, 0.4 + ft * 0.6)
                 };
-                ui.painter().rect_filled(fav_rect, CornerRadius::same(13), fav_fill);
+                ui.painter().rect_filled(fav_rect, CornerRadius::same(4), fav_fill);
                 ui.painter().rect_stroke(
                     fav_rect,
-                    CornerRadius::same(13),
+                    CornerRadius::same(4),
                     Stroke::new(1.0, fav_border),
                     StrokeKind::Inside,
                 );
@@ -206,12 +206,12 @@ impl PlanmeApp {
                 let st = widgets::hover_amount(ui, sort_id, sort_resp.hovered());
                 ui.painter().rect_filled(
                     sort_rect,
-                    CornerRadius::same(13),
+                    CornerRadius::same(4),
                     theme::mix(theme::CARD, theme::CARD_BRIGHT, st),
                 );
                 ui.painter().rect_stroke(
                     sort_rect,
-                    CornerRadius::same(13),
+                    CornerRadius::same(4),
                     Stroke::new(1.0, theme::mix(theme::BORDER, theme::BORDER_STRONG, 0.4 + st * 0.6)),
                     StrokeKind::Inside,
                 );
@@ -249,6 +249,7 @@ impl PlanmeApp {
                     .ws
                     .items
                     .iter()
+                    .filter(|item| item.kind != ItemKind::Script)
                     .filter(|item| match kind {
                         Some(k) => item.kind == k,
                         None => true,
@@ -382,7 +383,7 @@ impl PlanmeApp {
         filtered: bool,
         now: f64,
     ) {
-        paint_card(ui.painter(), r, 22, theme::CARD, theme::BORDER);
+        paint_card(ui.painter(), r, 6, theme::CARD, theme::BORDER);
         let cx = r.center().x;
         let mid = r.center().y - 12.0;
         let icon = if filtered {
@@ -478,14 +479,14 @@ impl PlanmeApp {
         let fill = theme::mix(base_fill, theme::CARD_BRIGHT, t);
         let border = theme::mix(theme::BORDER, kind.accent(), t * 0.45);
         let shadow_rect = r.translate(vec2(0.0, -2.0 * t));
-        paint_card(ui.painter(), shadow_rect, 18, fill, border);
+        paint_card(ui.painter(), shadow_rect, 6, fill, border);
 
         let left = r.left() + 20.0;
         let right = r.right() - 20.0;
 
         // Header row: kind tile + label, star + trash
         let tile = Rect::from_center_size(pos2(left + 17.0, r.top() + 36.0), vec2(34.0, 34.0));
-        ui.painter().rect_filled(tile, CornerRadius::same(10), kind.soft());
+        ui.painter().rect_filled(tile, CornerRadius::same(4), kind.soft());
         icons::paint(
             ui.painter(),
             kind.icon(),
@@ -543,7 +544,7 @@ impl PlanmeApp {
         if item.favorite || st > 0.001 {
             ui.painter().rect_filled(
                 star_rect,
-                CornerRadius::same(9),
+                CornerRadius::same(3),
                 if item.favorite {
                     theme::mix(theme::AMBER_SOFT, Color32::from_rgb(0xF7, 0xE6, 0xC8), st)
                 } else {
@@ -677,10 +678,10 @@ fn paint_tag_chip(ui: &Ui, rect: Rect, id: Id, label: &str, selected: bool, hove
         theme::mix(theme::BORDER, theme::BORDER_STRONG, t)
     };
     let text = if selected { theme::GREEN_DARK } else { theme::mix(theme::MUTED, theme::INK, t) };
-    ui.painter().rect_filled(rect, CornerRadius::same(10), fill);
+    ui.painter().rect_filled(rect, CornerRadius::same(4), fill);
     ui.painter().rect_stroke(
         rect,
-        CornerRadius::same(10),
+        CornerRadius::same(4),
         Stroke::new(1.0, border),
         StrokeKind::Inside,
     );

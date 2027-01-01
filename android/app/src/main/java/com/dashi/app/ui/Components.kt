@@ -1,4 +1,4 @@
-package com.planme.app.ui
+package com.dashi.app.ui
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -28,12 +28,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.planme.app.model.Category
-import com.planme.app.model.ItemKind
-import com.planme.app.model.Priority
-import com.planme.app.model.TaskItem
-import com.planme.app.model.WorkspaceData
-import com.planme.app.model.WorkspaceLogic
+import com.dashi.app.model.Category
+import com.dashi.app.model.ItemKind
+import com.dashi.app.model.Priority
+import com.dashi.app.model.TaskItem
+import com.dashi.app.model.WorkspaceData
+import com.dashi.app.model.WorkspaceLogic
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -104,7 +104,7 @@ fun prioritySoft(priority: Priority): Color = when (priority) {
 // ---------------------------------------------------------------------------
 
 @Composable
-fun PlanmeCard(
+fun DashiCard(
     modifier: Modifier = Modifier,
     containerColor: Color = CardBg,
     content: @Composable ColumnScope.() -> Unit,

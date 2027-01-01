@@ -1,4 +1,4 @@
-package com.planme.app.ui
+package com.dashi.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,10 +27,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.planme.app.model.Item
-import com.planme.app.model.ItemKind
-import com.planme.app.model.WorkspaceData
-import com.planme.app.model.WorkspaceLogic
+import com.dashi.app.model.Item
+import com.dashi.app.model.ItemKind
+import com.dashi.app.model.WorkspaceData
+import com.dashi.app.model.WorkspaceLogic
 import java.util.Locale
 
 private enum class LibSort(val label: String) {
@@ -39,7 +39,7 @@ private enum class LibSort(val label: String) {
 
 @Composable
 fun LibraryScreen(
-    vm: PlanmeViewModel,
+    vm: DashiViewModel,
     ws: WorkspaceData,
     initialKind: ItemKind?,
     onOpenEditor: (String) -> Unit,
@@ -55,6 +55,7 @@ fun LibraryScreen(
     val filtered = remember(ws.items, kindFilter, query, favOnly, tagFilter, sort) {
         val q = query.trim().lowercase(Locale.ENGLISH)
         var list = ws.items.filter { item ->
+            item.kind != ItemKind.Script &&
             (kindFilter == null || item.kind == kindFilter) &&
                 (!favOnly || item.favorite) &&
                 (tagFilter == null || item.tags.contains(tagFilter)) &&
@@ -135,10 +136,6 @@ fun LibraryScreen(
                             text = { Text("New note") },
                             onClick = { menuOpen = false; onCreate(ItemKind.Note) },
                         )
-                        DropdownMenuItem(
-                            text = { Text("New script") },
-                            onClick = { menuOpen = false; onCreate(ItemKind.Script) },
-                        )
                     }
                 }
             }
@@ -164,7 +161,7 @@ fun LibraryScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 KindFilterChip("All", kindFilter == null) { kindFilter = null }
-                for (kind in ItemKind.entries) {
+                for (kind in listOf(ItemKind.Doc, ItemKind.Note)) {
                     KindFilterChip(kind.plural, kindFilter == kind) { kindFilter = kind }
                 }
             }
@@ -260,7 +257,7 @@ fun LibraryScreen(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                PlanmeCard(modifier = Modifier.fillMaxWidth()) {
+                DashiCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,

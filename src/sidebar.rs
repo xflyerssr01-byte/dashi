@@ -1,7 +1,7 @@
 //! The floating forest-green sidebar: brand, navigation, daily ritual card,
 //! shortcut hints and the local profile row.
 
-use crate::app::{sidebar_width, PlanmeApp, View};
+use crate::app::{sidebar_width, DashiApp, View};
 use crate::icons::{self, Icon};
 use crate::model::ItemKind;
 use crate::theme;
@@ -11,14 +11,14 @@ use eframe::egui::{
     Ui, pos2, vec2,
 };
 
-impl PlanmeApp {
+impl DashiApp {
     pub fn paint_sidebar(&mut self, ui: &mut Ui, screen: Rect, now: f64) {
         let sb_w = sidebar_width(screen);
         let sb = Rect::from_min_max(
             pos2(screen.left() + 14.0, screen.top() + 14.0),
             pos2(screen.left() + 14.0 + sb_w, screen.bottom() - 14.0),
         );
-        let radius = 28u8;
+        let radius = 6u8;
 
         // Shadow under the floating panel
         for (dy, grow, alpha) in [(6.0, 2.0, 28u8), (14.0, 8.0, 20), (26.0, 18.0, 12)] {
@@ -66,9 +66,9 @@ impl PlanmeApp {
         ui.painter().text(
             pos2(logo_rect.right() + 10.0, sb.top() + 31.0),
             Align2::LEFT_CENTER,
-            "Planme",
+            "Dashi",
             theme::display(28.0),
-            theme::HERO_TEXT,
+            theme::INK,
         );
         widgets::tracked_text(
             ui.painter(),
@@ -94,7 +94,7 @@ impl PlanmeApp {
         );
 
         let editor_kind = self.editor.as_ref().map(|e| e.kind);
-        let nav_items: [(&str, Icon, View, usize); 5] = [
+        let nav_items: [(&str, Icon, View, usize); 4] = [
             ("Home", Icon::Home, View::Dashboard, 0),
             (
                 "Today",
@@ -113,12 +113,6 @@ impl PlanmeApp {
                 Icon::Note,
                 View::Library(Some(ItemKind::Note)),
                 self.ws.count_kind(ItemKind::Note),
-            ),
-            (
-                "Scripts",
-                Icon::Code,
-                View::Library(Some(ItemKind::Script)),
-                self.ws.count_kind(ItemKind::Script),
             ),
         ];
 
@@ -141,26 +135,26 @@ impl PlanmeApp {
             let t = widgets::hover_amount(ui, id, resp.hovered());
             let p = ui.painter();
             if active {
-                p.rect_filled(row, CornerRadius::same(13), Color32::from_rgb(0x22, 0x40, 0x33));
+                p.rect_filled(row, CornerRadius::same(4), theme::SIDEBAR_3);
                 p.rect_stroke(
                     row,
-                    CornerRadius::same(13),
-                    Stroke::new(1.0, Color32::from_rgba_unmultiplied(0x7C, 0xEB, 0xAB, 26)),
+                    CornerRadius::same(4),
+                    Stroke::new(1.0, theme::BORDER),
                     StrokeKind::Inside,
                 );
                 let bar = Rect::from_center_size(pos2(row.left() + 1.0, row.center().y), vec2(3.0, 18.0));
-                p.rect_filled(bar, CornerRadius::same(2), theme::GREEN_GLOW);
+                p.rect_filled(bar, CornerRadius::same(2), theme::GREEN);
             } else if t > 0.001 {
                 p.rect_filled(
                     row,
-                    CornerRadius::same(13),
-                    Color32::from_rgba_unmultiplied(255, 255, 255, (t * 12.0) as u8),
+                    CornerRadius::same(4),
+                    Color32::from_rgba_unmultiplied(0, 0, 0, (t * 10.0) as u8),
                 );
             }
             let icon_color = if active {
-                theme::LIME
+                theme::GREEN_DARK
             } else {
-                theme::mix(theme::SIDEBAR_MUTED, theme::HERO_TEXT, t)
+                theme::mix(theme::SIDEBAR_MUTED, theme::INK, t)
             };
             let icon_rect = Rect::from_center_size(pos2(row.left() + 26.0, row.center().y), vec2(17.0, 17.0));
             icons::paint(p, icon, icon_rect, icon_color, 1.8);
@@ -170,9 +164,9 @@ impl PlanmeApp {
                 label,
                 theme::font(13.0, if active { theme::Weight::Bold } else { theme::Weight::Medium }),
                 if active {
-                    theme::HERO_TEXT
+                    theme::INK
                 } else {
-                    theme::mix(theme::SIDEBAR_MUTED, theme::HERO_TEXT, t)
+                    theme::mix(theme::SIDEBAR_MUTED, theme::INK, t)
                 },
             );
             if count > 0 {
@@ -222,19 +216,19 @@ impl PlanmeApp {
         let rt = widgets::hover_amount(ui, ritual_id, ritual_resp.hovered());
         let p = ui.painter();
         let r_fill = if complete {
-            theme::mix(Color32::from_rgb(0x1F, 0x44, 0x34), Color32::from_rgb(0x26, 0x54, 0x40), rt)
+            theme::mix(theme::GREEN_SOFT, theme::GREEN_SOFT_HOVER, rt)
         } else {
-            theme::mix(theme::SIDEBAR_2, Color32::from_rgb(0x22, 0x42, 0x34), rt)
+            theme::mix(theme::SIDEBAR_2, Color32::from_rgb(0xEF, 0xEF, 0xEF), rt)
         };
         let r_border = if complete {
-            theme::mix(Color32::from_rgb(0x2F, 0x6A, 0x4E), theme::GREEN_BRIGHT, rt * 0.7)
+            theme::mix(theme::GREEN, theme::GREEN_BRIGHT, rt * 0.7)
         } else {
             theme::mix(theme::SIDEBAR_LINE, theme::GREEN, rt * 0.65)
         };
-        p.rect_filled(ritual_rect, CornerRadius::same(18), r_fill);
+        p.rect_filled(ritual_rect, CornerRadius::same(6), r_fill);
         p.rect_stroke(
             ritual_rect,
-            CornerRadius::same(18),
+            CornerRadius::same(6),
             Stroke::new(1.0, r_border),
             StrokeKind::Inside,
         );
@@ -244,7 +238,7 @@ impl PlanmeApp {
             ritual_rect.top() + 14.0,
             "TODAY'S RITUAL",
             theme::font(8.2, theme::Weight::Bold),
-            theme::GREEN_GLOW,
+            theme::GREEN_DARK,
             1.35,
             Align::LEFT,
         );
@@ -253,21 +247,21 @@ impl PlanmeApp {
                 p,
                 pos2(ritual_rect.right() - 22.0, ritual_rect.top() + 20.0),
                 6.0,
-                theme::LIME,
+                theme::AMBER,
             );
         } else {
             let icon_rect = Rect::from_center_size(
                 pos2(ritual_rect.right() - 23.0, ritual_rect.top() + 19.5),
                 vec2(14.0, 14.0),
             );
-            icons::paint(p, Icon::Leaf, icon_rect, theme::GREEN_GLOW, 1.6);
+            icons::paint(p, Icon::Leaf, icon_rect, theme::GREEN_DARK, 1.6);
         }
         p.text(
             pos2(ritual_rect.left() + 15.0, ritual_rect.top() + 34.0),
             Align2::LEFT_TOP,
             if complete { "Today is green." } else { "Make today green." },
-            theme::display(22.5),
-            theme::HERO_TEXT,
+            theme::display(19.0),
+            theme::INK,
         );
         let body = if complete {
             "Every task done. Let the evening be easy.".to_string()
@@ -295,21 +289,21 @@ impl PlanmeApp {
             p,
             bar,
             stat.ratio(),
-            Color32::from_rgb(0x2B, 0x47, 0x3A),
-            if complete { theme::GREEN_GLOW } else { theme::GREEN_BRIGHT },
+            Color32::from_rgb(0xE3, 0xE3, 0xE3),
+            if complete { theme::GREEN_DARK } else { theme::GREEN },
         );
         p.text(
             pos2(ritual_rect.left() + 15.0, ritual_rect.bottom() - 14.0),
             Align2::LEFT_CENTER,
             if complete { "Lovely work today" } else { "Open today" },
             theme::font(10.8, theme::Weight::SemiBold),
-            if complete { theme::GREEN_GLOW } else { theme::LIME },
+            theme::GREEN_DARK,
         );
         let arrow_rect = Rect::from_center_size(
             pos2(ritual_rect.right() - 22.0, ritual_rect.bottom() - 14.0),
             vec2(13.0, 13.0),
         );
-        icons::paint(p, Icon::ArrowRight, arrow_rect, theme::LIME, 1.9);
+        icons::paint(p, Icon::ArrowRight, arrow_rect, theme::GREEN_DARK, 1.9);
         if ritual_resp.clicked() {
             self.planner_date = self.today;
             self.go(View::Planner);
@@ -337,8 +331,8 @@ impl PlanmeApp {
             p,
             pos2(data_rect.left() + 20.0, data_rect.center().y),
             16.0,
-            Color32::from_rgb(0x25, 0x45, 0x38),
-            theme::LIME,
+            Color32::from_rgb(0x00, 0x00, 0x00),
+            Color32::WHITE,
             &initial,
             theme::font(12.5, theme::Weight::Bold),
         );
@@ -354,7 +348,7 @@ impl PlanmeApp {
             Align2::LEFT_CENTER,
             name,
             name_font,
-            theme::HERO_TEXT,
+            theme::INK,
         );
         p.text(
             pos2(data_rect.left() + 44.0, data_rect.center().y + 9.0),

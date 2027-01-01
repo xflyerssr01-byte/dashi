@@ -1,4 +1,4 @@
-package com.planme.app.ui
+package com.dashi.app.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -18,26 +18,26 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import com.planme.app.model.ItemKind
-import com.planme.app.widget.WidgetUpdater
+import com.dashi.app.model.ItemKind
+import com.dashi.app.widget.WidgetUpdater
 import java.time.LocalDate
 
-sealed interface PlanmeScreen {
-    data object Home : PlanmeScreen
-    data object Planner : PlanmeScreen
-    data class Library(val kind: ItemKind?) : PlanmeScreen
-    data class Editor(val id: String, val returnTo: PlanmeScreen) : PlanmeScreen
+sealed interface DashiScreen {
+    data object Home : DashiScreen
+    data object Planner : DashiScreen
+    data class Library(val kind: ItemKind?) : DashiScreen
+    data class Editor(val id: String, val returnTo: DashiScreen) : DashiScreen
 }
 
 @Composable
-fun PlanmeApp(
-    vm: PlanmeViewModel,
+fun DashiApp(
+    vm: DashiViewModel,
     dest: String?,
     onConsumeDest: () -> Unit,
 ) {
     val ws by vm.workspace.collectAsState()
     val context = LocalContext.current
-    var screen by remember { mutableStateOf<PlanmeScreen>(PlanmeScreen.Home) }
+    var screen by remember { mutableStateOf<DashiScreen>(DashiScreen.Home) }
     var plannerDate by remember { mutableStateOf(LocalDate.now()) }
     var focusTick by remember { mutableIntStateOf(0) }
 
@@ -46,9 +46,9 @@ fun PlanmeApp(
         when (dest) {
             "today" -> {
                 plannerDate = LocalDate.now()
-                screen = PlanmeScreen.Planner
+                screen = DashiScreen.Planner
             }
-            "home" -> screen = PlanmeScreen.Home
+            "home" -> screen = DashiScreen.Home
         }
         if (dest != null) onConsumeDest()
     }
@@ -60,12 +60,12 @@ fun PlanmeApp(
 
     fun openPlanner(date: LocalDate) {
         plannerDate = date
-        screen = PlanmeScreen.Planner
+        screen = DashiScreen.Planner
     }
 
     fun openEditor(id: String) {
-        val back = (screen as? PlanmeScreen.Editor)?.returnTo ?: screen
-        screen = PlanmeScreen.Editor(id, back)
+        val back = (screen as? DashiScreen.Editor)?.returnTo ?: screen
+        screen = DashiScreen.Editor(id, back)
     }
 
     fun create(kind: ItemKind) {
@@ -74,61 +74,46 @@ fun PlanmeApp(
     }
 
     val current = screen
-    BackHandler(enabled = current is PlanmeScreen.Editor) {
-        screen = (current as PlanmeScreen.Editor).returnTo
+    BackHandler(enabled = current is DashiScreen.Editor) {
+        screen = (current as DashiScreen.Editor).returnTo
     }
 
     Scaffold(
         containerColor = CreamBg,
         bottomBar = {
-            if (current !is PlanmeScreen.Editor) {
+            if (current !is DashiScreen.Editor) {
                 NavigationBar(containerColor = CardBg) {
                     val today = LocalDate.now()
                     NavItem(
                         label = "Home",
-                        selected = current is PlanmeScreen.Home,
-                        onClick = { screen = PlanmeScreen.Home },
+                        selected = current is DashiScreen.Home,
+                        onClick = { screen = DashiScreen.Home },
                     ) {
                         Icon(Icons.Filled.Home, contentDescription = "Home", modifier = androidx.compose.ui.Modifier)
                     }
                     NavItem(
                         label = "Today",
-                        selected = current is PlanmeScreen.Planner,
+                        selected = current is DashiScreen.Planner,
                         onClick = {
                             plannerDate = today
-                            screen = PlanmeScreen.Planner
+                            screen = DashiScreen.Planner
                         },
                     ) {
                         Icon(Icons.Filled.CheckCircle, contentDescription = "Today")
                     }
                     NavItem(
                         label = "Docs",
-                        selected = current is PlanmeScreen.Library && current.kind == ItemKind.Doc,
-                        onClick = { screen = PlanmeScreen.Library(ItemKind.Doc) },
+                        selected = current is DashiScreen.Library && current.kind == ItemKind.Doc,
+                        onClick = { screen = DashiScreen.Library(ItemKind.Doc) },
                     ) {
                         Icon(Icons.Filled.List, contentDescription = "Documents")
                     }
                     NavItem(
                         label = "Notes",
-                        selected = current is PlanmeScreen.Library && current.kind == ItemKind.Note,
-                        onClick = { screen = PlanmeScreen.Library(ItemKind.Note) },
+                        selected = current is DashiScreen.Library && current.kind == ItemKind.Note,
+                        onClick = { screen = DashiScreen.Library(ItemKind.Note) },
                     ) {
                         Icon(Icons.Filled.Edit, contentDescription = "Notes")
-                    }
-                    NavItem(
-                        label = "Scripts",
-                        selected = current is PlanmeScreen.Library && current.kind == ItemKind.Script,
-                        onClick = { screen = PlanmeScreen.Library(ItemKind.Script) },
-                    ) {
-                        Text(
-                            "</>",
-                            fontFamily = MonoFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp,
-                            color = if (current is PlanmeScreen.Library &&
-                                current.kind == ItemKind.Script
-                            ) GreenDark else Muted,
-                        )
                     }
                 }
             }
@@ -141,7 +126,7 @@ fun PlanmeApp(
                 .background(CreamBg),
         ) {
             when (val s = screen) {
-                PlanmeScreen.Home -> HomeScreen(
+                DashiScreen.Home -> HomeScreen(
                     vm = vm,
                     ws = ws,
                     onOpenPlanner = { openPlanner(it) },
@@ -150,26 +135,26 @@ fun PlanmeApp(
                     onNewTask = {
                         plannerDate = LocalDate.now()
                         focusTick++
-                        screen = PlanmeScreen.Planner
+                        screen = DashiScreen.Planner
                     },
-                    onSearch = { screen = PlanmeScreen.Library(null) },
-                    onViewAll = { screen = PlanmeScreen.Library(null) },
+                    onSearch = { screen = DashiScreen.Library(null) },
+                    onViewAll = { screen = DashiScreen.Library(null) },
                 )
-                PlanmeScreen.Planner -> PlannerScreen(
+                DashiScreen.Planner -> PlannerScreen(
                     vm = vm,
                     ws = ws,
                     date = plannerDate,
                     onDateChange = { plannerDate = it },
                     focusTick = focusTick,
                 )
-                is PlanmeScreen.Library -> LibraryScreen(
+                is DashiScreen.Library -> LibraryScreen(
                     vm = vm,
                     ws = ws,
                     initialKind = s.kind,
                     onOpenEditor = { openEditor(it) },
                     onCreate = { create(it) },
                 )
-                is PlanmeScreen.Editor -> EditorScreen(
+                is DashiScreen.Editor -> EditorScreen(
                     vm = vm,
                     ws = ws,
                     itemId = s.id,

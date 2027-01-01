@@ -4,7 +4,6 @@ use crate::model::{
     self, greeting_for_hour, seed_owner, Category, Item, ItemKind, Priority, ScriptLang, Workspace,
 };
 use crate::overlays::{Confirm, ConfirmKind, Toast, ToastKind};
-use crate::runner::{self, RunOutcome};
 use crate::theme;
 use crate::widgets::{self, BtnKind, FieldStyle};
 use chrono::{DateTime, Datelike, Local, NaiveDate, Timelike};
@@ -13,7 +12,6 @@ use eframe::egui::{
     Id, Key, Layout, Modifiers, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, UiBuilder, vec2, pos2,
 };
 use std::path::PathBuf;
-use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
 pub const HEADER_H: f32 = 76.0;
@@ -71,28 +69,6 @@ pub struct PaletteHit {
     pub target: PaletteTarget,
 }
 
-pub struct RunState {
-    pub rx: Option<Receiver<RunOutcome>>,
-    pub running: bool,
-    pub output: String,
-    pub success: Option<bool>,
-    pub duration_ms: Option<u128>,
-    pub timed_out: bool,
-}
-
-impl Default for RunState {
-    fn default() -> Self {
-        Self {
-            rx: None,
-            running: false,
-            output: String::new(),
-            success: None,
-            duration_ms: None,
-            timed_out: false,
-        }
-    }
-}
-
 pub struct EditorSession {
     pub id: String,
     pub kind: ItemKind,
@@ -106,7 +82,6 @@ pub struct EditorSession {
     pub updated_at: DateTime<Local>,
     pub preview: bool,
     pub focus_title: bool,
-    pub run: RunState,
 }
 
 impl EditorSession {
@@ -124,7 +99,6 @@ impl EditorSession {
             updated_at: item.updated_at,
             preview: false,
             focus_title,
-            run: RunState::default(),
         }
     }
 
@@ -145,7 +119,7 @@ impl EditorSession {
 // The app
 // ---------------------------------------------------------------------------
 
-pub struct PlanmeApp {
+pub struct DashiApp {
     pub ws: Workspace,
     pub data_dir: PathBuf,
     pub data_path: PathBuf,
@@ -197,7 +171,7 @@ pub struct PlanmeApp {
     window_fitted: bool,
 }
 
-impl PlanmeApp {
+impl DashiApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let ctx = &cc.egui_ctx;
         theme::install_fonts(ctx);
@@ -211,7 +185,7 @@ impl PlanmeApp {
         // One-time migration from a pre-rename folder ("Dashi", or older
         // "Mori"): if there is no workspace yet but an older build left one
         // behind, carry it over so nobody loses their docs or history in the
-        // rename to Planme.
+        // rename to Dashi.
         if !data_path.exists() {
             if let Some(legacy) = model::legacy_workspace_path() {
                 if legacy != data_path {
@@ -670,85 +644,6 @@ impl PlanmeApp {
     }
 
     // -----------------------------------------------------------------------
-    // Script running
-    // -----------------------------------------------------------------------
-
-    pub fn start_run(&mut self, now: f64, ctx: &Context) {
-        let Some(sess) = self.editor.as_mut() else {
-            return;
-        };
-        if sess.kind != ItemKind::Script || sess.run.running {
-            return;
-        }
-        let lang = sess.lang_or_default();
-        let code = sess.body.clone();
-        let dir = self.data_dir.join("runs");
-        let rx = runner::spawn_script(lang, code, &dir);
-        sess.run.rx = Some(rx);
-        sess.run.running = true;
-        sess.run.output.clear();
-        sess.run.success = None;
-        sess.run.duration_ms = None;
-        sess.run.timed_out = false;
-        self.new_menu_open = false;
-        self.palette_open = false;
-        let _ = now;
-        ctx.request_repaint();
-    }
-
-    pub fn poll_runner(&mut self, ctx: &Context, now: f64) {
-        let Some(sess) = self.editor.as_mut() else {
-            return;
-        };
-        if sess.kind != ItemKind::Script || !sess.run.running {
-            return;
-        }
-        let mut done: Option<RunOutcome> = None;
-        if let Some(rx) = sess.run.rx.as_ref() {
-            match rx.try_recv() {
-                Ok(outcome) => done = Some(outcome),
-                Err(std::sync::mpsc::TryRecvError::Empty) => {
-                    ctx.request_repaint_after(Duration::from_millis(50));
-                }
-                Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    done = Some(RunOutcome {
-                        output: "The script runner stopped unexpectedly.".into(),
-                        success: false,
-                        timed_out: false,
-                        duration_ms: 0,
-                    });
-                }
-            }
-        }
-        if let Some(outcome) = done {
-            sess.run.rx = None;
-            sess.run.running = false;
-            sess.run.output = outcome.output;
-            sess.run.success = Some(outcome.success);
-            sess.run.duration_ms = Some(outcome.duration_ms);
-            sess.run.timed_out = outcome.timed_out;
-            let name = sess.title.clone();
-            if outcome.success {
-                toast_queue(self, ToastKind::Success, now, format!("{name} finished cleanly."));
-            } else if outcome.timed_out {
-                toast_queue(
-                    self,
-                    ToastKind::Error,
-                    now,
-                    format!("{name} timed out after 15 seconds."),
-                );
-            } else {
-                toast_queue(
-                    self,
-                    ToastKind::Error,
-                    now,
-                    format!("{name} exited with errors."),
-                );
-            }
-        }
-    }
-
-    // -----------------------------------------------------------------------
     // Export / folders
     // -----------------------------------------------------------------------
 
@@ -846,14 +741,6 @@ impl PlanmeApp {
                 PaletteTarget::NewItem(ItemKind::Note),
             ),
             (
-                "New script",
-                "Write and run JS, Python, or PowerShell",
-                crate::icons::Icon::Code,
-                theme::VIOLET_SOFT,
-                theme::VIOLET_INK,
-                PaletteTarget::NewItem(ItemKind::Script),
-            ),
-            (
                 "New task",
                 "Plan something for today",
                 crate::icons::Icon::Check,
@@ -892,14 +779,6 @@ impl PlanmeApp {
                 theme::CLAY_SOFT,
                 theme::CLAY_INK,
                 PaletteTarget::Go(View::Library(Some(ItemKind::Note))),
-            ),
-            (
-                "Go to Scripts",
-                "Browse runnable scripts",
-                crate::icons::Icon::Code,
-                theme::VIOLET_SOFT,
-                theme::VIOLET_INK,
-                PaletteTarget::Go(View::Library(Some(ItemKind::Script))),
             ),
         ];
 
@@ -951,7 +830,7 @@ impl PlanmeApp {
                     target,
                 });
             }
-            for item in self.ws.recent_items(3) {
+            for item in self.ws.recent_items(12).into_iter().filter(|i| i.kind != ItemKind::Script).take(3) {
                 hits.push(PaletteHit {
                     icon: item.kind.icon(),
                     soft: item.kind.soft(),
@@ -997,6 +876,9 @@ impl PlanmeApp {
             }
         }
         for item in &self.ws.items {
+            if item.kind == ItemKind::Script {
+                continue;
+            }
             let title = item.title.to_ascii_lowercase();
             let mut score = 0;
             if title == q {
@@ -1129,23 +1011,6 @@ impl PlanmeApp {
             }
         }
 
-        let run_key = self.view.is_editor()
-            && self
-                .editor
-                .as_ref()
-                .map(|e| e.kind == ItemKind::Script && !e.run.running)
-                .unwrap_or(false)
-            && !self.palette_open
-            && self.confirm.is_none();
-        if run_key {
-            let pressed = ctx.input_mut(|i| {
-                i.consume_key(Modifiers::COMMAND, Key::Enter)
-                    || i.consume_key(Modifiers::CTRL, Key::Enter)
-            });
-            if pressed {
-                self.start_run(now, ctx);
-            }
-        }
     }
 
     // -----------------------------------------------------------------------
@@ -1211,7 +1076,7 @@ impl PlanmeApp {
             ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
         }
         let st = widgets::hover_amount(ui, Id::new("header_search"), search_resp.hovered());
-        let s_radius = CornerRadius::same(15);
+        let s_radius = CornerRadius::same(4);
         ui.painter().rect_filled(
             search_rect,
             s_radius,
@@ -1296,7 +1161,7 @@ impl PlanmeApp {
     }
 }
 
-impl eframe::App for PlanmeApp {
+impl eframe::App for DashiApp {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
         let now = ctx.input(|i| i.time);
         let today_now = Local::now().date_naive();
@@ -1308,7 +1173,6 @@ impl eframe::App for PlanmeApp {
         }
 
         self.fit_window(ctx);
-        self.poll_runner(ctx, now);
         self.handle_shortcuts(ctx, now);
 
         let ctx_for_panel = ctx.clone();
@@ -1338,7 +1202,7 @@ impl eframe::App for PlanmeApp {
         self.sync_editor();
         self.flush_save(ctx);
 
-        if !self.toasts.is_empty() || self.celebrate_started.is_some() || self.editor.as_ref().map(|e| e.run.running).unwrap_or(false) {
+        if !self.toasts.is_empty() || self.celebrate_started.is_some() {
             ctx.request_repaint_after(Duration::from_millis(40));
         }
     }
@@ -1348,7 +1212,7 @@ impl eframe::App for PlanmeApp {
     }
 }
 
-impl Drop for PlanmeApp {
+impl Drop for DashiApp {
     fn drop(&mut self) {
         self.save_before_exit();
     }
@@ -1367,18 +1231,8 @@ pub fn sidebar_width(screen: Rect) -> f32 {
 }
 
 pub fn paint_background(painter: &egui::Painter, screen: Rect) {
+    // Blank white canvas — colour is reserved for the Momentum grid.
     painter.rect_filled(screen, 0.0, theme::BG);
-    // Soft editorial warmth: two barely-there washes of colour at the edges.
-    let top_right = pos2(screen.right() - 40.0, screen.top() + 30.0);
-    for i in 0..7 {
-        let r = 260.0 - i as f32 * 28.0;
-        painter.circle_filled(top_right, r, theme::alpha(Color32::from_rgb(0xFF, 0xFB, 0xF1), 0.018));
-    }
-    let bottom_left = pos2(screen.left() + 120.0, screen.bottom() - 30.0);
-    for i in 0..5 {
-        let r = 320.0 - i as f32 * 42.0;
-        painter.circle_filled(bottom_left, r, theme::alpha(Color32::from_rgb(0xDD, 0xEA, 0xDC), 0.03));
-    }
 }
 
 /// Soft layered drop shadow + card fill + hairline border.
@@ -1454,7 +1308,11 @@ pub fn paint_keycap(painter: &egui::Painter, left_center: Pos2, label: &str, dar
     let h = 22.0;
     let rect = Rect::from_min_size(pos2(left_center.x, left_center.y - h * 0.5), vec2(w, h));
     let (fill, border, text) = if dark {
-        (theme::HERO_PANEL, theme::HERO_PANEL_LINE, theme::HERO_MUTED)
+        (
+            Color32::from_rgb(0xED, 0xED, 0xED),
+            theme::BORDER_STRONG,
+            Color32::from_rgb(0x33, 0x33, 0x33),
+        )
     } else {
         (
             Color32::from_rgb(0xF6, 0xF2, 0xEA),
@@ -1533,10 +1391,10 @@ pub fn cycle_chip(
         theme::mix(theme::BORDER, theme::BORDER_STRONG, t)
     };
     let p = ui.painter();
-    p.rect_filled(rect, CornerRadius::same(11), theme::mix(base_fill, hover_fill, t));
+    p.rect_filled(rect, CornerRadius::same(4), theme::mix(base_fill, hover_fill, t));
     p.rect_stroke(
         rect,
-        CornerRadius::same(11),
+        CornerRadius::same(4),
         Stroke::new(1.0, border),
         StrokeKind::Inside,
     );
@@ -1670,7 +1528,7 @@ pub fn library_search(
 }
 
 /// Converts a small helper queue pattern into a method-friendly borrow-free
-/// toast push. Used by `poll_runner` while a session borrow is active.
-pub fn toast_queue(app: &mut PlanmeApp, kind: ToastKind, now: f64, message: String) {
+/// toast push. Queued and flushed at the end of the frame.
+pub fn toast_queue(app: &mut DashiApp, kind: ToastKind, now: f64, message: String) {
     app.toast_at(message, kind, now);
 }

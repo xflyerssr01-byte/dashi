@@ -1,4 +1,4 @@
-package com.planme.app.ui
+package com.dashi.app.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -40,11 +40,11 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.planme.app.model.ItemKind
-import com.planme.app.model.ScriptLang
-import com.planme.app.model.WorkspaceData
-import com.planme.app.model.WorkspaceLogic
-import com.planme.app.model.parseOffsetMillis
+import com.dashi.app.model.ItemKind
+import com.dashi.app.model.ScriptLang
+import com.dashi.app.model.WorkspaceData
+import com.dashi.app.model.WorkspaceLogic
+import com.dashi.app.model.parseOffsetMillis
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -53,7 +53,7 @@ import java.util.Locale
 
 @Composable
 fun EditorScreen(
-    vm: PlanmeViewModel,
+    vm: DashiViewModel,
     ws: WorkspaceData,
     itemId: String,
     onBack: () -> Unit,
@@ -78,7 +78,6 @@ fun EditorScreen(
     }
 
     val kind = item.kind
-    val isScript = kind == ItemKind.Script
     val context = LocalContext.current
 
     var title by remember(itemId) {
@@ -99,9 +98,6 @@ fun EditorScreen(
     var lang by remember(itemId) { mutableStateOf(item.effectiveLang()) }
     var preview by remember(itemId) { mutableStateOf(false) }
     var confirmDelete by remember(itemId) { mutableStateOf(false) }
-    var consoleText by remember(itemId) {
-        mutableStateOf("Console is idle. Script runners (node, python, PowerShell) live in Planme for Windows.")
-    }
     val titleFocus = remember(itemId) { FocusRequester() }
     val tagFocus = remember(itemId) { FocusRequester() }
 
@@ -115,7 +111,7 @@ fun EditorScreen(
                 body = body.text,
                 tags = tags.toList(),
                 favorite = favorite,
-                lang = if (isScript) lang else cur.lang,
+                lang = lang,
             ),
             immediate = immediate,
         )
@@ -152,13 +148,9 @@ fun EditorScreen(
     fun doExport() {
         val current = currentItem().copy(
             title = title.text, body = body.text, tags = tags.toList(),
-            favorite = favorite, lang = if (isScript) lang else item.lang,
+            favorite = favorite, lang = lang,
         )
-        val filename = if (isScript) {
-            "${WorkspaceLogic.slugify(current.title.substringBeforeLast('.', current.title))}.${lang.extension}"
-        } else {
-            "${WorkspaceLogic.slugify(current.title)}.md"
-        }
+        val filename = "${WorkspaceLogic.slugify(current.title)}.md"
         runCatching {
             val base = context.getExternalFilesDir(null) ?: context.filesDir
             val dir = File(base, "exports")
@@ -222,7 +214,7 @@ fun EditorScreen(
                 .padding(horizontal = 20.dp, vertical = 6.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            if (!isScript) {
+            run {
                 // ---- Doc / Note -------------------------------------------
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     KindTile(kind, size = 30.dp)
@@ -431,50 +423,6 @@ fun EditorScreen(
                         ),
                     )
                 }
-            } else {
-                // ---- Script workbench --------------------------------------
-                ScriptWorkbench(
-                    filename = title,
-                    onFilenameChange = {
-                        title = it
-                        sync()
-                    },
-                    titleFocus = titleFocus,
-                    body = body,
-                    onBodyChange = {
-                        body = it
-                        sync()
-                    },
-                    lang = lang,
-                    onLangChange = { newLang ->
-                        if (newLang != lang) {
-                            val oldExt = ".${lang.extension}"
-                            val newExt = ".${newLang.extension}"
-                            val name = title.text
-                            val newName = if (name.endsWith(oldExt)) {
-                                name.dropLast(oldExt.length) + newExt
-                            } else name
-                            val isStarter = body.text.isBlank() ||
-                                body.text.trim() == lang.starterBody().trim()
-                            if (isStarter) {
-                                body = TextFieldValue(
-                                    text = newLang.starterBody(),
-                                    selection = TextRange(0),
-                                )
-                            }
-                            title = TextFieldValue(text = newName, selection = TextRange(newName.length))
-                            lang = newLang
-                            sync(immediate = true)
-                        }
-                    },
-                    editedRel = WorkspaceLogic.relativeTime(item.updatedAt),
-                    consoleText = consoleText,
-                    onRun = {
-                        consoleText =
-                            "${title.text.ifBlank { "script" }} — runners aren’t available on Android.\n" +
-                                "Open this workspace in Planme for Windows to run it with node, python, or PowerShell."
-                    },
-                )
             }
             Spacer(Modifier.height(10.dp))
         }
@@ -887,290 +835,3 @@ fun inlineStyled(text: String): AnnotatedString = buildAnnotatedString {
     }
 }
 
-// ---------------------------------------------------------------------------
-// Script workbench (dark card: filename, language chips, code, console).
-// Scripts are written/organised here; execution happens in the desktop app.
-// ---------------------------------------------------------------------------
-
-@Composable
-private fun ScriptWorkbench(
-    filename: TextFieldValue,
-    onFilenameChange: (TextFieldValue) -> Unit,
-    titleFocus: FocusRequester,
-    body: TextFieldValue,
-    onBodyChange: (TextFieldValue) -> Unit,
-    lang: ScriptLang,
-    onLangChange: (ScriptLang) -> Unit,
-    editedRel: String,
-    consoleText: String,
-    onRun: () -> Unit,
-) {
-    Surface(
-        shape = RoundedCornerShape(24.dp),
-        color = CodeBg,
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF243C30)),
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Column {
-            // Header: traffic dots + filename pill + edited stamp.
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(10.dp).clip(CircleShape).background(Clay))
-                Spacer(Modifier.width(7.dp))
-                Box(Modifier.size(10.dp).clip(CircleShape).background(Amber))
-                Spacer(Modifier.width(7.dp))
-                Box(Modifier.size(10.dp).clip(CircleShape).background(GreenBright))
-                Spacer(Modifier.width(12.dp))
-                TextField(
-                    value = filename,
-                    onValueChange = onFilenameChange,
-                    modifier = Modifier.weight(1f).focusRequester(titleFocus),
-                    leadingIcon = {
-                        Text(
-                            "</>",
-                            fontFamily = MonoFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 12.sp,
-                            color = GreenBright,
-                        )
-                    },
-                    placeholder = {
-                        Text("script-name.js", fontFamily = MonoFamily, fontSize = 14.sp, color = HeroMuted)
-                    },
-                    textStyle = TextStyle(
-                        fontFamily = MonoFamily,
-                        fontSize = 14.sp,
-                        color = CodeText,
-                    ),
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color(0xFF22382D),
-                        unfocusedContainerColor = Color(0xFF22382D),
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                    ),
-                )
-                Spacer(Modifier.width(10.dp))
-                Text(
-                    "edited $editedRel",
-                    fontSize = 10.sp,
-                    color = HeroMuted,
-                    fontFamily = ManropeFamily,
-                    maxLines = 1,
-                )
-            }
-
-            HorizontalDivider(color = Color(0xFF243C30))
-
-            // Language chips + Run.
-            Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                for (l in ScriptLang.entries) {
-                    val selected = l == lang
-                    val dot = when (l) {
-                        ScriptLang.JavaScript -> AmberBright
-                        ScriptLang.Python -> GreenBright
-                        ScriptLang.PowerShell -> Color(0xFF7FD1FF)
-                    }
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(99.dp))
-                            .background(if (selected) Color(0xFF1E3A2C) else Color.Transparent)
-                            .border(
-                                1.dp,
-                                if (selected) GreenBright else Color(0xFF33503F),
-                                RoundedCornerShape(99.dp),
-                            )
-                            .clickable { onLangChange(l) }
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Box(Modifier.size(7.dp).clip(CircleShape).background(dot))
-                        Spacer(Modifier.width(7.dp))
-                        Text(
-                            l.label,
-                            fontSize = 12.5.sp,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (selected) GreenGlow else HeroMuted,
-                            fontFamily = ManropeFamily,
-                        )
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-                Button(
-                    onClick = onRun,
-                    colors = ButtonDefaults.buttonColors(containerColor = Green),
-                    shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp),
-                ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text("Run", fontWeight = FontWeight.SemiBold)
-                }
-            }
-
-            // Code editor with gutter.
-            Row(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
-                val lineCount = maxOf(1, body.text.count { it == '\n' } + 1)
-                Column(modifier = Modifier.width(28.dp)) {
-                    for (n in 1..lineCount) {
-                        Text(
-                            text = "$n",
-                            fontFamily = MonoFamily,
-                            fontSize = 11.sp,
-                            lineHeight = 20.sp,
-                            color = Color(0xFF7E968A),
-                            textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                            modifier = Modifier.fillMaxWidth().height(20.dp),
-                        )
-                    }
-                }
-                Box(
-                    Modifier.padding(horizontal = 8.dp).width(1.dp).heightIn(min = 240.dp)
-                        .background(Color(0xFF243C30))
-                )
-                TextField(
-                    value = body,
-                    onValueChange = onBodyChange,
-                    modifier = Modifier.weight(1f).heightIn(min = 240.dp),
-                    textStyle = TextStyle(
-                        fontFamily = MonoFamily,
-                        fontSize = 13.5.sp,
-                        lineHeight = 20.sp,
-                        color = CodeText,
-                    ),
-                    visualTransformation = CodeHighlightTransformation(lang),
-                    shape = RoundedCornerShape(8.dp),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent,
-                        focusedIndicatorColor = Color.Transparent,
-                        unfocusedIndicatorColor = Color.Transparent,
-                    ),
-                    keyboardOptions = KeyboardOptions(autoCorrect = false),
-                )
-            }
-
-            HorizontalDivider(color = Color(0xFF243C30))
-
-            // Console.
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "CONSOLE",
-                        fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.4.sp,
-                        color = HeroMuted,
-                        fontFamily = ManropeFamily,
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(99.dp))
-                            .background(Color(0xFF22382D))
-                            .padding(horizontal = 10.dp, vertical = 4.dp),
-                    ) {
-                        Text(
-                            "Android",
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = GreenGlow,
-                            fontFamily = ManropeFamily,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = consoleText,
-                    fontFamily = MonoFamily,
-                    fontSize = 12.sp,
-                    lineHeight = 18.sp,
-                    color = CodeText.copy(alpha = 0.85f),
-                )
-            }
-        }
-    }
-}
-
-/** Lightweight syntax highlighting for JS / Python / PowerShell. */
-private class CodeHighlightTransformation(
-    private val lang: ScriptLang,
-) : VisualTransformation {
-
-    private val keywords: Set<String> = when (lang) {
-        ScriptLang.JavaScript -> setOf(
-            "const", "let", "var", "new", "function", "return", "for", "of",
-            "if", "else", "true", "false", "null", "undefined",
-        )
-        ScriptLang.Python -> setOf(
-            "print", "for", "in", "if", "else", "elif", "return", "True",
-            "False", "None", "import", "from", "def", "len", "range", "while",
-        )
-        ScriptLang.PowerShell -> setOf(
-            "Write-Host", "Write-Output", "foreach", "if", "else", "return",
-            "echo", "switch",
-        )
-    }
-
-    override fun filter(text: AnnotatedString): TransformedText {
-        val src = text.text
-        val result = buildAnnotatedString {
-            append(src)
-            var i = 0
-            while (i < src.length) {
-                val c = src[i]
-                val isLineComment = (lang == ScriptLang.JavaScript && src.startsWith("//", i)) ||
-                    (lang != ScriptLang.JavaScript && c == '#')
-                if (isLineComment) {
-                    val nl = src.indexOf('\n', i)
-                    val end = if (nl < 0) src.length else nl
-                    addStyle(
-                        SpanStyle(color = Color(0xFF8AA294), fontStyle = FontStyle.Italic),
-                        i, end,
-                    )
-                    i = end
-                    continue
-                }
-                if (c == '"' || c == '\'' || c == '`') {
-                    var j = i + 1
-                    while (j < src.length && src[j] != c) {
-                        if (src[j] == '\\') j++
-                        j++
-                    }
-                    val end = minOf(j + 1, src.length)
-                    addStyle(SpanStyle(color = Color(0xFFE3C878)), i, end)
-                    i = end
-                    continue
-                }
-                if (c.isLetter() || c == '_' || c == '$') {
-                    var j = i
-                    while (j < src.length &&
-                        (src[j].isLetterOrDigit() || src[j] == '_' || src[j] == '-' || src[j] == '$')
-                    ) {
-                        j++
-                    }
-                    val word = src.substring(i, j)
-                    when {
-                        word in keywords -> addStyle(
-                            SpanStyle(color = Color(0xFFFF8FA3), fontWeight = FontWeight.Bold),
-                            i, j,
-                        )
-                        word.length > 1 && word.firstOrNull()?.isUpperCase() == true ->
-                            addStyle(SpanStyle(color = Color(0xFF7FD1FF)), i, j)
-                    }
-                    i = j
-                    continue
-                }
-                i++
-            }
-        }
-        return TransformedText(result, OffsetMapping.Identity)
-    }
-}

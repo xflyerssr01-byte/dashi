@@ -1,4 +1,4 @@
-package com.planme.app.ui
+package com.dashi.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,11 +27,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.planme.app.model.Category
-import com.planme.app.model.Priority
-import com.planme.app.model.TaskItem
-import com.planme.app.model.WorkspaceData
-import com.planme.app.model.WorkspaceLogic
+import com.dashi.app.model.Category
+import com.dashi.app.model.Priority
+import com.dashi.app.model.TaskItem
+import com.dashi.app.model.WorkspaceData
+import com.dashi.app.model.WorkspaceLogic
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -39,7 +39,7 @@ import java.util.Locale
 private val ritualQuotes = listOf(
     "Small days, stacked up, become a life." to "A green square is a kept promise.",
     "Slow is smooth, and smooth is green." to "One honest task at a time.",
-    "Finish the thought; the day will follow." to "Planme daily ritual",
+    "Finish the thought; the day will follow." to "Dashi daily ritual",
     "A page a day keeps the clutter away." to "Small steps, kept daily.",
     "Green is not a mood. It is a receipt." to "Done, checked, kept.",
     "Leave room to breathe — then begin." to "Today’s ritual",
@@ -48,7 +48,7 @@ private val ritualQuotes = listOf(
 
 @Composable
 fun PlannerScreen(
-    vm: PlanmeViewModel,
+    vm: DashiViewModel,
     ws: WorkspaceData,
     date: LocalDate,
     onDateChange: (LocalDate) -> Unit,
@@ -188,7 +188,7 @@ fun PlannerScreen(
         }
 
         // ---- Composer ------------------------------------------------------
-        PlanmeCard(modifier = Modifier.fillMaxWidth()) {
+        DashiCard(modifier = Modifier.fillMaxWidth()) {
             val composerLabel = if (date.isEqual(today)) {
                 "ADD A TASK FOR TODAY"
             } else {
@@ -297,7 +297,7 @@ fun PlannerScreen(
         }
 
         // ---- Tasks ----------------------------------------------------------
-        PlanmeCard(modifier = Modifier.fillMaxWidth()) {
+        DashiCard(modifier = Modifier.fillMaxWidth()) {
             val heading = if (date.isEqual(today)) {
                 "Today's tasks"
             } else {
@@ -371,7 +371,7 @@ fun PlannerScreen(
                 .sortedBy { it.due }
                 .take(5)
         }
-        PlanmeCard(modifier = Modifier.fillMaxWidth()) {
+        DashiCard(modifier = Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Coming up", style = displayStyle(24))
                 Spacer(Modifier.weight(1f))

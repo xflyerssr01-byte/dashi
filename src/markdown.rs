@@ -1,11 +1,10 @@
 //! A compact, good-looking markdown renderer for the Read/Preview mode.
 
-use crate::highlight;
 use crate::theme::{self, alpha};
 use crate::widgets;
 use eframe::egui::{
     Align, Color32, CornerRadius, FontId, Label, Layout, Rect, RichText, Sense, Stroke,
-    StrokeKind, Ui, pos2, vec2,
+    StrokeKind, Ui, pos2, text::{LayoutJob, TextFormat}, vec2,
 };
 
 #[derive(Clone, Debug)]
@@ -295,14 +294,25 @@ pub fn render_markdown(ui: &mut Ui, markdown: &str, base_size: f32, color: Color
             let code = code_lines.join("\n");
             let font_size = 12.5;
             let line_h = 20.0;
-            let job = highlight::highlight_fence(&code, &lang, font_size, Some(line_h));
+            let mut job = LayoutJob::default();
+            job.append(
+                &code,
+                0.0,
+                TextFormat {
+                    font_id: theme::mono(font_size),
+                    color: theme::CODE_TEXT,
+                    ..Default::default()
+                },
+            );
+            job.wrap.max_width = (full_w - 26.0).max(50.0);
+            job.wrap.max_rows = usize::MAX;
             let galley = ui.fonts(|f| f.layout_job(job));
             let header_h = if lang.is_empty() { 0.0 } else { 24.0 };
             let height = 16.0 + header_h + galley.size().y.max(line_h) + 14.0;
             let (rect, _) = ui.allocate_exact_size(vec2(full_w, height), Sense::hover());
             let p = ui.painter();
-            p.rect_filled(rect, CornerRadius::same(14), theme::CODE_BG);
-            p.rect_stroke(rect, CornerRadius::same(14), Stroke::new(1.0, theme::CODE_LINE), StrokeKind::Inside);
+            p.rect_filled(rect, CornerRadius::same(4), theme::CODE_BG);
+            p.rect_stroke(rect, CornerRadius::same(4), Stroke::new(1.0, theme::CODE_LINE), StrokeKind::Inside);
             if !lang.is_empty() {
                 lang.make_ascii_lowercase();
                 widgets::tracked_text(
@@ -387,7 +397,7 @@ pub fn render_markdown(ui: &mut Ui, markdown: &str, base_size: f32, color: Color
             let height = measure.size().y.max(base_size * 1.4) + 24.0;
             let (rect, _) = ui.allocate_exact_size(vec2(full_w, height), Sense::hover());
             let p = ui.painter();
-            p.rect_filled(rect, CornerRadius::same(12), Color32::from_rgb(0xEE, 0xF3, 0xE9));
+            p.rect_filled(rect, CornerRadius::same(4), Color32::from_rgb(0xEE, 0xF3, 0xE9));
             let bar = Rect::from_min_size(pos2(rect.left() + 11.0, rect.top() + 11.0), vec2(3.0, rect.height() - 22.0));
             p.rect_filled(bar, CornerRadius::same(2), theme::GREEN);
             let inner = Rect::from_min_max(

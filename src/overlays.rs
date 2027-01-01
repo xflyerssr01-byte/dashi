@@ -1,7 +1,7 @@
 //! Foreground layers: command palette, new menu, confirmation dialog, toasts
 //! and the little burst of confetti when today turns green.
 
-use crate::app::{paint_popup, paint_wrapped, PaletteTarget, PlanmeApp, View};
+use crate::app::{paint_popup, paint_wrapped, PaletteTarget, DashiApp, View};
 use crate::icons::{self, Icon};
 use crate::model::ItemKind;
 use crate::theme;
@@ -79,7 +79,7 @@ fn rnd(mut x: u64) -> f32 {
     (x >> 11) as f32 / ((1u64 << 53) as f32)
 }
 
-impl PlanmeApp {
+impl DashiApp {
     pub fn overlays(&mut self, ctx: &Context, now: f64) {
         if self.confirm.is_some() {
             self.confirm_ui(ctx, now);
@@ -156,7 +156,7 @@ impl PlanmeApp {
                     field_rect,
                     pal_id,
                     &mut self.palette_query,
-                    "Search docs, notes, scripts, tasks…",
+                    "Search docs, notes, tasks…",
                     theme::font(16.0, theme::Weight::Medium),
                     FieldStyle::bare(),
                     34.0,
@@ -247,12 +247,12 @@ impl PlanmeApp {
                         if selected {
                             p.rect_filled(
                                 row,
-                                CornerRadius::same(11),
+                                CornerRadius::same(4),
                                 theme::mix(theme::CARD_BRIGHT, theme::GREEN_SOFT, 0.72),
                             );
                             p.rect_stroke(
                                 row,
-                                CornerRadius::same(11),
+                                CornerRadius::same(4),
                                 Stroke::new(1.0, theme::alpha(theme::GREEN, 0.26)),
                                 StrokeKind::Inside,
                             );
@@ -261,7 +261,7 @@ impl PlanmeApp {
                             pos2(row.left() + 24.0, row.center().y),
                             vec2(28.0, 28.0),
                         );
-                        p.rect_filled(tile, CornerRadius::same(9), hit.soft);
+                        p.rect_filled(tile, CornerRadius::same(3), hit.soft);
                         icons::paint(
                             p,
                             hit.icon,
@@ -353,7 +353,7 @@ impl PlanmeApp {
                     Align::LEFT,
                 );
 
-                let items: [(NewMenuAction, &str, &str, Icon, Color32, Color32); 4] = [
+                let items: [(NewMenuAction, &str, &str, Icon, Color32, Color32); 3] = [
                     (
                         NewMenuAction::Item(ItemKind::Doc),
                         "New document",
@@ -369,14 +369,6 @@ impl PlanmeApp {
                         Icon::Note,
                         theme::CLAY_SOFT,
                         theme::CLAY_INK,
-                    ),
-                    (
-                        NewMenuAction::Item(ItemKind::Script),
-                        "New script",
-                        "Write and run JS, Python, or PowerShell",
-                        Icon::Code,
-                        theme::VIOLET_SOFT,
-                        theme::VIOLET_INK,
                     ),
                     (
                         NewMenuAction::Task,
@@ -399,10 +391,10 @@ impl PlanmeApp {
                     let t = widgets::hover_amount(ui, Id::new(("new_menu_row", i)), resp.hovered());
                     let p = ui.painter();
                     if t > 0.001 {
-                        p.rect_filled(row, CornerRadius::same(11), theme::mix(theme::CARD_BRIGHT, theme::CARD_SOFT, t));
+                        p.rect_filled(row, CornerRadius::same(4), theme::mix(theme::CARD_BRIGHT, theme::CARD_SOFT, t));
                     }
                     let tile = Rect::from_center_size(pos2(row.left() + 26.0, row.center().y), vec2(32.0, 32.0));
-                    p.rect_filled(tile, CornerRadius::same(10), soft);
+                    p.rect_filled(tile, CornerRadius::same(4), soft);
                     icons::paint(p, icon, Rect::from_center_size(tile.center(), vec2(16.0, 16.0)), ink, 1.85);
                     p.text(
                         pos2(row.left() + 52.0, row.center().y - 8.0),
@@ -491,7 +483,7 @@ impl PlanmeApp {
                 paint_popup(p, rect, 20, theme::CARD_BRIGHT, theme::BORDER_STRONG);
 
                 let tile = Rect::from_min_size(pos2(rect.left() + 24.0, rect.top() + 24.0), vec2(42.0, 42.0));
-                p.rect_filled(tile, CornerRadius::same(13), theme::RED_SOFT);
+                p.rect_filled(tile, CornerRadius::same(4), theme::RED_SOFT);
                 icons::paint(
                     p,
                     Icon::Trash,
@@ -567,7 +559,7 @@ impl PlanmeApp {
             return;
         }
         let screen = ctx.screen_rect();
-        let painter = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::new("planme_toasts")));
+        let painter = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::new("dashi_toasts")));
         let h = 44.0;
         let gap = 8.0;
         let count = self.toasts.len();
@@ -601,12 +593,12 @@ impl PlanmeApp {
             }
             painter.rect_filled(
                 rect,
-                CornerRadius::same(14),
+                CornerRadius::same(4),
                 theme::alpha(theme::INK, vis * 0.98),
             );
             painter.rect_stroke(
                 rect,
-                CornerRadius::same(14),
+                CornerRadius::same(4),
                 Stroke::new(1.0, theme::alpha(Color32::WHITE, 0.10 * vis)),
                 StrokeKind::Inside,
             );
@@ -647,7 +639,7 @@ impl PlanmeApp {
         }
         ctx.request_repaint();
         let screen = ctx.screen_rect();
-        let painter = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::new("planme_confetti")));
+        let painter = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::new("dashi_confetti")));
         let colors = [
             theme::GREEN_BRIGHT,
             theme::LIME,

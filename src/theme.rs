@@ -1,5 +1,6 @@
-//! Visual language for Planme: an editorial, warm-paper workspace with a deep
-//! forest-green frame and fresh green growth accents.
+//! Visual language for Dashi: a Windows XP (Luna) themed workspace —
+//! royal-blue title surfaces, warm beige dialogs, Tahoma text, and square
+//! bevelled controls, with green reserved for progress.
 
 use eframe::egui::{
     self, Color32, Context, FontData, FontDefinitions, FontFamily, FontId, Shadow, Stroke, Style,
@@ -8,79 +9,80 @@ use eframe::egui::{
 use std::sync::Arc;
 
 // ---------------------------------------------------------------------------
-// Core page palette
+// Core page palette — Windows XP Luna: beige dialog (#ECE9D8) and white
+// client areas, black text, gray-beige borders.
 // ---------------------------------------------------------------------------
 
-pub const BG: Color32 = Color32::from_rgb(0xF4, 0xF0, 0xE7);
-pub const BG_DEEP: Color32 = Color32::from_rgb(0xEC, 0xE6, 0xDA);
-pub const CARD: Color32 = Color32::from_rgb(0xFF, 0xFC, 0xF6);
-pub const CARD_BRIGHT: Color32 = Color32::from_rgb(0xFF, 0xFE, 0xFB);
-pub const CARD_SOFT: Color32 = Color32::from_rgb(0xF9, 0xF5, 0xED);
-pub const CARD_HOVER: Color32 = Color32::from_rgb(0xF6, 0xF1, 0xE7);
-pub const NOTE_BG: Color32 = Color32::from_rgb(0xFF, 0xF9, 0xED);
+pub const BG: Color32 = Color32::from_rgb(0xFF, 0xFF, 0xFF);
+pub const BG_DEEP: Color32 = Color32::from_rgb(0xF7, 0xF7, 0xF7);
+pub const CARD: Color32 = Color32::from_rgb(0xFF, 0xFF, 0xFF);
+pub const CARD_BRIGHT: Color32 = Color32::from_rgb(0xFF, 0xFF, 0xFF);
+pub const CARD_SOFT: Color32 = Color32::from_rgb(0xFA, 0xFA, 0xFA);
+pub const CARD_HOVER: Color32 = Color32::from_rgb(0xF0, 0xF0, 0xF0);
+pub const NOTE_BG: Color32 = Color32::from_rgb(0xFF, 0xFF, 0xE1);
 
-pub const INK: Color32 = Color32::from_rgb(0x1B, 0x26, 0x21);
-pub const INK_SOFT: Color32 = Color32::from_rgb(0x41, 0x4E, 0x47);
-pub const MUTED: Color32 = Color32::from_rgb(0x73, 0x7A, 0x71);
-pub const FAINT: Color32 = Color32::from_rgb(0x9B, 0xA0, 0x96);
-pub const BORDER: Color32 = Color32::from_rgb(0xE6, 0xDF, 0xD2);
-pub const BORDER_STRONG: Color32 = Color32::from_rgb(0xD8, 0xD0, 0xC0);
-pub const DIVIDER: Color32 = Color32::from_rgb(0xEE, 0xE8, 0xDC);
+pub const INK: Color32 = Color32::from_rgb(0x00, 0x00, 0x00);
+pub const INK_SOFT: Color32 = Color32::from_rgb(0x33, 0x33, 0x33);
+pub const MUTED: Color32 = Color32::from_rgb(0x6D, 0x6D, 0x6D);
+pub const FAINT: Color32 = Color32::from_rgb(0x9C, 0x9C, 0x9C);
+pub const BORDER: Color32 = Color32::from_rgb(0xE0, 0xE0, 0xE0);
+pub const BORDER_STRONG: Color32 = Color32::from_rgb(0xBD, 0xBD, 0xBD);
+pub const DIVIDER: Color32 = Color32::from_rgb(0xED, 0xED, 0xED);
 
 // ---------------------------------------------------------------------------
-// Sidebar & hero (deep forest surfaces)
+// Sidebar & hero — XP Luna taskbar blue (#245EDB family) with white text.
 // ---------------------------------------------------------------------------
 
-pub const SIDEBAR: Color32 = Color32::from_rgb(0x13, 0x24, 0x1D);
-pub const SIDEBAR_2: Color32 = Color32::from_rgb(0x1B, 0x33, 0x29);
-pub const SIDEBAR_3: Color32 = Color32::from_rgb(0x25, 0x45, 0x38);
-pub const SIDEBAR_LINE: Color32 = Color32::from_rgb(0x2A, 0x45, 0x39);
-pub const SIDEBAR_TEXT: Color32 = Color32::from_rgb(0xF7, 0xF2, 0xE6);
-pub const SIDEBAR_MUTED: Color32 = Color32::from_rgb(0x9D, 0xB3, 0xA7);
-pub const SIDEBAR_FAINT: Color32 = Color32::from_rgb(0x6F, 0x8A, 0x7D);
+pub const SIDEBAR: Color32 = Color32::from_rgb(0xFF, 0xFF, 0xFF);
+pub const SIDEBAR_2: Color32 = Color32::from_rgb(0xF5, 0xF5, 0xF5);
+pub const SIDEBAR_3: Color32 = Color32::from_rgb(0xED, 0xED, 0xED);
+pub const SIDEBAR_LINE: Color32 = Color32::from_rgb(0xE0, 0xE0, 0xE0);
+pub const SIDEBAR_TEXT: Color32 = Color32::from_rgb(0x00, 0x00, 0x00);
+pub const SIDEBAR_MUTED: Color32 = Color32::from_rgb(0x70, 0x70, 0x70);
+pub const SIDEBAR_FAINT: Color32 = Color32::from_rgb(0xA6, 0xA6, 0xA6);
 
-pub const HERO_BG: Color32 = Color32::from_rgb(0x14, 0x27, 0x1F);
-pub const HERO_PANEL: Color32 = Color32::from_rgb(0x1B, 0x36, 0x2B);
-pub const HERO_PANEL_LINE: Color32 = Color32::from_rgb(0x2C, 0x4C, 0x3E);
-pub const HERO_TEXT: Color32 = Color32::from_rgb(0xF9, 0xF5, 0xE9);
-pub const HERO_MUTED: Color32 = Color32::from_rgb(0x9B, 0xB4, 0xA7);
-pub const HERO_EMPTY: Color32 = Color32::from_rgb(0x22, 0x3B, 0x30);
-pub const HERO_FUTURE: Color32 = Color32::from_rgb(0x1A, 0x30, 0x27);
-pub const HERO_MISSED: Color32 = Color32::from_rgb(0x51, 0x3F, 0x30);
+pub const HERO_BG: Color32 = Color32::from_rgb(0x0F, 0x4B, 0xD8);
+pub const HERO_PANEL: Color32 = Color32::from_rgb(0x24, 0x5E, 0xDB);
+pub const HERO_PANEL_LINE: Color32 = Color32::from_rgb(0x6F, 0xA0, 0xF5);
+pub const HERO_TEXT: Color32 = Color32::from_rgb(0xFF, 0xFF, 0xFF);
+pub const HERO_MUTED: Color32 = Color32::from_rgb(0xBF, 0xD6, 0xFF);
+pub const HERO_EMPTY: Color32 = Color32::from_rgb(0x1B, 0x3F, 0x88);
+pub const HERO_FUTURE: Color32 = Color32::from_rgb(0x27, 0x54, 0x9E);
+pub const HERO_MISSED: Color32 = Color32::from_rgb(0x9C, 0x6B, 0x30);
 
 // ---------------------------------------------------------------------------
 // Accents
 // ---------------------------------------------------------------------------
 
-pub const GREEN: Color32 = Color32::from_rgb(0x24, 0x8F, 0x5C);
-pub const GREEN_HOVER: Color32 = Color32::from_rgb(0x2B, 0xA5, 0x6B);
-pub const GREEN_DARK: Color32 = Color32::from_rgb(0x16, 0x62, 0x40);
-pub const GREEN_BRIGHT: Color32 = Color32::from_rgb(0x4C, 0xD1, 0x8A);
-pub const GREEN_GLOW: Color32 = Color32::from_rgb(0x7C, 0xEB, 0xAB);
-pub const LIME: Color32 = Color32::from_rgb(0xB9, 0xE8, 0xA6);
-pub const LIME_SOFT: Color32 = Color32::from_rgb(0xE4, 0xF3, 0xD7);
-pub const GREEN_SOFT: Color32 = Color32::from_rgb(0xE2, 0xF1, 0xE5);
-pub const GREEN_SOFT_HOVER: Color32 = Color32::from_rgb(0xD2, 0xE9, 0xD8);
+pub const GREEN: Color32 = Color32::from_rgb(0x2F, 0x9E, 0x44);
+pub const GREEN_HOVER: Color32 = Color32::from_rgb(0x37, 0xB2, 0x4D);
+pub const GREEN_DARK: Color32 = Color32::from_rgb(0x1E, 0x7A, 0x34);
+pub const GREEN_BRIGHT: Color32 = Color32::from_rgb(0x66, 0xD1, 0x7A);
+pub const GREEN_GLOW: Color32 = Color32::from_rgb(0x9B, 0xE8, 0xA8);
+pub const LIME: Color32 = Color32::from_rgb(0xC6, 0xF2, 0xC0);
+pub const LIME_SOFT: Color32 = Color32::from_rgb(0xE4, 0xF5, 0xE0);
+pub const GREEN_SOFT: Color32 = Color32::from_rgb(0xE2, 0xF3, 0xE5);
+pub const GREEN_SOFT_HOVER: Color32 = Color32::from_rgb(0xD3, 0xEC, 0xD8);
 
-pub const AMBER: Color32 = Color32::from_rgb(0xE0, 0x9E, 0x48);
-pub const AMBER_BRIGHT: Color32 = Color32::from_rgb(0xF2, 0xC4, 0x6E);
-pub const AMBER_SOFT: Color32 = Color32::from_rgb(0xFB, 0xF0, 0xDB);
-pub const AMBER_INK: Color32 = Color32::from_rgb(0x8D, 0x5D, 0x18);
+pub const AMBER: Color32 = Color32::from_rgb(0xE8, 0xA3, 0x3D);
+pub const AMBER_BRIGHT: Color32 = Color32::from_rgb(0xFF, 0xC8, 0x4D);
+pub const AMBER_SOFT: Color32 = Color32::from_rgb(0xFF, 0xF3, 0xD6);
+pub const AMBER_INK: Color32 = Color32::from_rgb(0x8A, 0x5A, 0x00);
 
-pub const CLAY: Color32 = Color32::from_rgb(0xD0, 0x76, 0x50);
-pub const CLAY_SOFT: Color32 = Color32::from_rgb(0xFA, 0xE9, 0xE1);
-pub const CLAY_INK: Color32 = Color32::from_rgb(0xA5, 0x4A, 0x2B);
+pub const CLAY: Color32 = Color32::from_rgb(0xD0, 0x60, 0x3C);
+pub const CLAY_SOFT: Color32 = Color32::from_rgb(0xFB, 0xEA, 0xE2);
+pub const CLAY_INK: Color32 = Color32::from_rgb(0x9E, 0x3B, 0x1E);
 
-pub const BLUE: Color32 = Color32::from_rgb(0x3E, 0x74, 0xAE);
-pub const BLUE_SOFT: Color32 = Color32::from_rgb(0xE4, 0xEE, 0xF8);
-pub const BLUE_INK: Color32 = Color32::from_rgb(0x2C, 0x5B, 0x8C);
+pub const BLUE: Color32 = Color32::from_rgb(0x24, 0x5E, 0xDB);
+pub const BLUE_SOFT: Color32 = Color32::from_rgb(0xDF, 0xEA, 0xFF);
+pub const BLUE_INK: Color32 = Color32::from_rgb(0x0F, 0x4B, 0xD8);
 
 pub const VIOLET: Color32 = Color32::from_rgb(0x76, 0x5C, 0xB4);
 pub const VIOLET_SOFT: Color32 = Color32::from_rgb(0xED, 0xE8, 0xF8);
 pub const VIOLET_INK: Color32 = Color32::from_rgb(0x56, 0x40, 0x8C);
 
-pub const RED: Color32 = Color32::from_rgb(0xC2, 0x53, 0x43);
-pub const RED_SOFT: Color32 = Color32::from_rgb(0xFA, 0xE8, 0xE3);
+pub const RED: Color32 = Color32::from_rgb(0xC0, 0x00, 0x00);
+pub const RED_SOFT: Color32 = Color32::from_rgb(0xFD, 0xE8, 0xE8);
 
 // Code editor palette
 pub const CODE_BG: Color32 = Color32::from_rgb(0x0F, 0x1C, 0x17);
@@ -95,28 +97,28 @@ pub const CODE_MUTED: Color32 = Color32::from_rgb(0x6C, 0x88, 0x7A);
 
 pub fn card_shadow() -> Shadow {
     Shadow {
-        offset: [0, 8],
-        blur: 24,
+        offset: [0, 3],
+        blur: 10,
         spread: 0,
-        color: Color32::from_rgba_unmultiplied(0x3A, 0x2F, 0x1C, 22),
+        color: Color32::from_rgba_unmultiplied(0x2A, 0x3A, 0x55, 28),
     }
 }
 
 pub fn soft_shadow() -> Shadow {
     Shadow {
-        offset: [0, 3],
-        blur: 12,
+        offset: [0, 2],
+        blur: 6,
         spread: 0,
-        color: Color32::from_rgba_unmultiplied(0x2A, 0x22, 0x14, 18),
+        color: Color32::from_rgba_unmultiplied(0x2A, 0x3A, 0x55, 35),
     }
 }
 
 pub fn popup_shadow() -> Shadow {
     Shadow {
-        offset: [0, 16],
-        blur: 48,
+        offset: [0, 4],
+        blur: 12,
         spread: 0,
-        color: Color32::from_rgba_unmultiplied(0x1A, 0x16, 0x0E, 55),
+        color: Color32::from_rgba_unmultiplied(0x2A, 0x3A, 0x55, 55),
     }
 }
 
@@ -207,6 +209,32 @@ pub fn install_fonts(ctx: &Context) {
     add("mono", include_bytes!("../assets/fonts/JetBrainsMono-Regular.ttf"));
     add("mono_bold", include_bytes!("../assets/fonts/JetBrainsMono-Bold.ttf"));
 
+    // Windows XP look: prefer the system Tahoma (present on every Windows
+    // install) and fall back to the bundled fonts elsewhere. The font files
+    // are loaded at runtime, so no Microsoft fonts are shipped in the repo.
+    fn leak_font(path: &std::path::Path) -> Option<&'static [u8]> {
+        std::fs::read(path)
+            .ok()
+            .map(|v| &*Box::leak(v.into_boxed_slice()))
+    }
+    let windows_fonts = std::env::var_os("WINDIR")
+        .map(|w| std::path::PathBuf::from(w).join("Fonts"))
+        .unwrap_or_else(|| std::path::PathBuf::from(r"C:\Windows\Fonts"));
+    if let Some(bytes) = leak_font(&windows_fonts.join("tahoma.ttf")) {
+        add("manrope", bytes);
+        add("manrope_medium", bytes);
+    }
+    if let Some(bytes) = leak_font(&windows_fonts.join("tahomabd.ttf")) {
+        add("manrope_semibold", bytes);
+        add("manrope_bold", bytes);
+        add("manrope_extrabold", bytes);
+        add("display", bytes);
+        add("display_italic", bytes);
+    }
+    if let Some(bytes) = leak_font(&windows_fonts.join("tahomai.ttf")) {
+        add("display_italic", bytes);
+    }
+
     let fallbacks = vec!["emoji-icon-font".to_owned(), "NotoEmoji-Regular".to_owned()];
 
     let with_fallback = |mut list: Vec<String>| -> Vec<String> {
@@ -257,12 +285,12 @@ pub fn install_style(ctx: &Context) {
     style.visuals.override_text_color = Some(INK);
     style.visuals.panel_fill = BG;
     style.visuals.window_fill = CARD;
-    style.visuals.window_stroke = Stroke::new(1.0, BORDER);
-    style.visuals.extreme_bg_color = CARD_SOFT;
+    style.visuals.window_stroke = Stroke::new(1.0, Color32::from_rgb(0x7F, 0x7F, 0x9F));
+    style.visuals.extreme_bg_color = Color32::WHITE;
     style.visuals.faint_bg_color = CARD_SOFT;
-    style.visuals.code_bg_color = Color32::from_rgb(0xF0, 0xEB, 0xE1);
-    style.visuals.selection.bg_fill = Color32::from_rgba_unmultiplied(0x4C, 0xD1, 0x8A, 70);
-    style.visuals.selection.stroke = Stroke::new(1.0, GREEN_DARK);
+    style.visuals.code_bg_color = Color32::WHITE;
+    style.visuals.selection.bg_fill = Color32::from_rgba_unmultiplied(0x31, 0x6A, 0xC5, 110);
+    style.visuals.selection.stroke = Stroke::new(1.0, BLUE);
     style.visuals.hyperlink_color = BLUE_INK;
     style.visuals.text_cursor.stroke = Stroke::new(1.6, INK);
     style.visuals.widgets.noninteractive.bg_stroke = Stroke::new(1.0, BORDER);
@@ -272,10 +300,10 @@ pub fn install_style(ctx: &Context) {
 
     style.spacing.item_spacing = egui::vec2(8.0, 8.0);
     style.spacing.button_padding = egui::vec2(12.0, 8.0);
-    style.spacing.scroll.bar_width = 6.0;
+    style.spacing.scroll.bar_width = 10.0;
     style.spacing.scroll.floating = true;
     style.spacing.scroll.floating_allocated_width = 0.0;
-    style.spacing.interact_size.y = 32.0;
+    style.spacing.interact_size.y = 28.0;
 
     ctx.set_style(style);
 }

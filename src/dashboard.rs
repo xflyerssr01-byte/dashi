@@ -2,7 +2,7 @@
 //! today's focus tasks, recent items, and quick capture.
 
 use crate::app::{
-    kind_noun, paint_card, paint_progress, PlanmeApp, View,
+    kind_noun, paint_card, paint_progress, DashiApp, View,
 };
 use crate::icons::{self, Icon};
 use crate::model::{self, Category, Item, ItemKind, Priority, Task};
@@ -74,7 +74,7 @@ fn paint_task_row(
     let rt = widgets::hover_amount(ui, row_id, hovered);
     let p = ui.painter();
     if rt > 0.001 {
-        p.rect_filled(row, CornerRadius::same(12), theme::mix(theme::CARD, theme::CARD_SOFT, rt));
+        p.rect_filled(row, CornerRadius::same(4), theme::mix(theme::CARD, theme::CARD_SOFT, rt));
     }
 
     let ids = TaskRowIds {
@@ -155,7 +155,7 @@ fn paint_task_row(
     (cb_resp.clicked(), trash_resp.clicked())
 }
 
-impl PlanmeApp {
+impl DashiApp {
     pub fn dashboard_ui(&mut self, ui: &mut Ui, content: Rect, now: f64) {
         let width = content.width();
         ScrollArea::vertical()
@@ -178,7 +178,7 @@ impl PlanmeApp {
     // -----------------------------------------------------------------------
 
     fn dashboard_hero(&mut self, ui: &mut Ui, hero: Rect, now: f64) {
-        let hero_radius = 26u8;
+        let hero_radius = 6u8;
         paint_card(
             ui.painter(),
             hero,
@@ -414,12 +414,12 @@ impl PlanmeApp {
         let p = ui.painter();
         p.rect_filled(
             panel,
-            CornerRadius::same(20),
+            CornerRadius::same(6),
             theme::mix(theme::HERO_PANEL, Color32::from_rgb(0x22, 0x43, 0x35), pt),
         );
         p.rect_stroke(
             panel,
-            CornerRadius::same(20),
+            CornerRadius::same(6),
             Stroke::new(
                 1.0,
                 theme::mix(theme::HERO_PANEL_LINE, theme::GREEN_BRIGHT, pt * 0.55),
@@ -601,7 +601,7 @@ impl PlanmeApp {
     }
 
     fn dashboard_focus(&mut self, ui: &mut Ui, r: Rect, now: f64) {
-        paint_card(ui.painter(), r, 22, theme::CARD, theme::BORDER);
+        paint_card(ui.painter(), r, 6, theme::CARD, theme::BORDER);
         let pad = 22.0;
         let today = self.today;
         let stat = self.ws.day_stat(today);
@@ -653,7 +653,7 @@ impl PlanmeApp {
         }
         let lt = widgets::hover_amount(ui, Id::new("focus_open_planner"), link_resp.hovered());
         if lt > 0.001 {
-            ui.painter().rect_filled(link_rect, CornerRadius::same(9), theme::alpha(theme::CARD_SOFT, lt));
+            ui.painter().rect_filled(link_rect, CornerRadius::same(3), theme::alpha(theme::CARD_SOFT, lt));
         }
         let link_label = "Open planner";
         let lf = theme::font(11.2, theme::Weight::SemiBold);
@@ -814,9 +814,9 @@ impl PlanmeApp {
     }
 
     fn dashboard_recent(&mut self, ui: &mut Ui, r: Rect, now: f64) {
-        paint_card(ui.painter(), r, 22, theme::CARD, theme::BORDER);
+        paint_card(ui.painter(), r, 6, theme::CARD, theme::BORDER);
         let now_dt = Local::now();
-        let items: Vec<Item> = self.ws.recent_items(3).into_iter().cloned().collect();
+        let items: Vec<Item> = self.ws.recent_items(12).into_iter().filter(|i| i.kind != ItemKind::Script).take(3).cloned().collect();
 
         ui.painter().text(
             pos2(r.left() + 20.0, r.top() + 16.0),
@@ -834,7 +834,7 @@ impl PlanmeApp {
         }
         let lt = widgets::hover_amount(ui, Id::new("recent_view_all"), link_resp.hovered());
         if lt > 0.001 {
-            ui.painter().rect_filled(link_rect, CornerRadius::same(9), theme::alpha(theme::CARD_SOFT, lt));
+            ui.painter().rect_filled(link_rect, CornerRadius::same(3), theme::alpha(theme::CARD_SOFT, lt));
         }
         ui.painter().text(
             pos2(link_rect.right() - 25.0, link_rect.center().y),
@@ -876,10 +876,10 @@ impl PlanmeApp {
             let rt = widgets::hover_amount(ui, id, resp.hovered());
             let p = ui.painter();
             if rt > 0.001 {
-                p.rect_filled(row, CornerRadius::same(12), theme::mix(theme::CARD, theme::CARD_SOFT, rt));
+                p.rect_filled(row, CornerRadius::same(4), theme::mix(theme::CARD, theme::CARD_SOFT, rt));
             }
             let tile = Rect::from_center_size(pos2(row.left() + 28.0, row.center().y), vec2(34.0, 34.0));
-            p.rect_filled(tile, CornerRadius::same(10), item.kind.soft());
+            p.rect_filled(tile, CornerRadius::same(4), item.kind.soft());
             icons::paint(
                 p,
                 item.kind.icon(),
@@ -938,7 +938,7 @@ impl PlanmeApp {
     }
 
     fn dashboard_quick(&mut self, ui: &mut Ui, r: Rect, now: f64) {
-        paint_card(ui.painter(), r, 22, theme::CARD, theme::BORDER);
+        paint_card(ui.painter(), r, 6, theme::CARD, theme::BORDER);
         ui.painter().text(
             pos2(r.left() + 18.0, r.top() + 13.0),
             Align2::LEFT_TOP,
@@ -954,13 +954,12 @@ impl PlanmeApp {
             theme::MUTED,
         );
         let gap = 8.0;
-        let tile_w = (r.width() - 32.0 - gap * 2.0) / 3.0;
+        let tile_w = (r.width() - 32.0 - gap) / 2.0;
         let tile_y = r.top() + 60.0;
         let tile_h = (r.bottom() - 18.0 - tile_y).max(46.0);
         let items = [
             (ItemKind::Doc, "Doc", Icon::Doc),
             (ItemKind::Note, "Note", Icon::Note),
-            (ItemKind::Script, "Script", Icon::Code),
         ];
         let mut chosen: Option<ItemKind> = None;
         for (i, (kind, label, icon)) in items.into_iter().enumerate() {
@@ -977,12 +976,12 @@ impl PlanmeApp {
             let p = ui.painter();
             p.rect_filled(
                 tile,
-                CornerRadius::same(14),
+                CornerRadius::same(4),
                 theme::mix(theme::CARD_SOFT, theme::CARD_BRIGHT, t),
             );
             p.rect_stroke(
                 tile,
-                CornerRadius::same(14),
+                CornerRadius::same(4),
                 Stroke::new(1.0, theme::mix(theme::BORDER, kind.accent(), t * 0.72)),
                 StrokeKind::Inside,
             );
@@ -1077,8 +1076,8 @@ fn paint_heat_tooltip(ctx: &Context, date: NaiveDate, cell: Rect, today: NaiveDa
         );
         painter.rect_filled(sh, CornerRadius::same((12.0 + grow) as u8), Color32::from_rgba_unmultiplied(0x10, 0x18, 0x13, a));
     }
-    painter.rect_filled(rect, CornerRadius::same(12), theme::CARD_BRIGHT);
-    painter.rect_stroke(rect, CornerRadius::same(12), Stroke::new(1.0, theme::BORDER_STRONG), StrokeKind::Inside);
+    painter.rect_filled(rect, CornerRadius::same(4), theme::CARD_BRIGHT);
+    painter.rect_stroke(rect, CornerRadius::same(4), Stroke::new(1.0, theme::BORDER_STRONG), StrokeKind::Inside);
     let dot_c = pos2(rect.left() + 18.0, rect.center().y);
     painter.circle_filled(dot_c, 5.0, dot);
     painter.circle_stroke(dot_c, 5.0, Stroke::new(1.0, theme::alpha(Color32::BLACK, 0.08)));

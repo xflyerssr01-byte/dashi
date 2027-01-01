@@ -1,7 +1,7 @@
 //! The daily planner: a week strip, a task composer, the day's task list, a
 //! day-at-a-glance donut, upcoming tasks and a gentle daily reminder.
 
-use crate::app::{paint_card, paint_progress, paint_wrapped, PlanmeApp};
+use crate::app::{paint_card, paint_progress, paint_wrapped, DashiApp};
 use crate::icons::{self, Icon};
 use crate::model::{self, Category, Priority, Task};
 use crate::theme;
@@ -81,8 +81,8 @@ fn select_chip(
         theme::mix(theme::INK_SOFT, theme::INK, t)
     };
     let p = ui.painter();
-    p.rect_filled(rect, CornerRadius::same(11), theme::mix(base_fill, hover_fill, t));
-    p.rect_stroke(rect, CornerRadius::same(11), Stroke::new(1.0, border), StrokeKind::Inside);
+    p.rect_filled(rect, CornerRadius::same(4), theme::mix(base_fill, hover_fill, t));
+    p.rect_stroke(rect, CornerRadius::same(4), Stroke::new(1.0, border), StrokeKind::Inside);
     let cy = rect.center().y;
     p.circle_filled(pos2(rect.left() + 13.0, cy), 3.0, dot);
     p.text(
@@ -102,7 +102,7 @@ fn paint_planner_task_row(ui: &mut Ui, row: Rect, task: &Task) -> (bool, bool) {
     if rt > 0.001 {
         ui.painter().rect_filled(
             row,
-            CornerRadius::same(14),
+            CornerRadius::same(4),
             theme::mix(theme::CARD, theme::CARD_SOFT, rt),
         );
     }
@@ -174,7 +174,7 @@ fn paint_planner_task_row(ui: &mut Ui, row: Rect, task: &Task) -> (bool, bool) {
     (cb_resp.clicked(), trash_resp.clicked())
 }
 
-impl PlanmeApp {
+impl DashiApp {
     pub fn planner_ui(&mut self, ui: &mut Ui, content: Rect, now: f64) {
         let width = content.width();
         ScrollArea::vertical()
@@ -363,13 +363,13 @@ impl PlanmeApp {
             let p = ui.painter();
 
             let fill = if selected {
-                theme::mix(theme::SIDEBAR, Color32::from_rgb(0x1B, 0x33, 0x29), t)
+                theme::mix(theme::BLUE, Color32::from_rgb(0x1E, 0x4F, 0xB8), t)
             } else if is_today {
                 theme::mix(theme::GREEN_SOFT, theme::GREEN_SOFT_HOVER, t)
             } else {
                 theme::mix(theme::CARD, theme::CARD_BRIGHT, t)
             };
-            p.rect_filled(cell, CornerRadius::same(16), fill);
+            p.rect_filled(cell, CornerRadius::same(6), fill);
             let border = if selected {
                 theme::alpha(theme::GREEN_BRIGHT, 0.28)
             } else if is_today {
@@ -377,7 +377,7 @@ impl PlanmeApp {
             } else {
                 theme::mix(theme::BORDER, theme::BORDER_STRONG, t * 0.9)
             };
-            p.rect_stroke(cell, CornerRadius::same(16), Stroke::new(1.0, border), StrokeKind::Inside);
+            p.rect_stroke(cell, CornerRadius::same(6), Stroke::new(1.0, border), StrokeKind::Inside);
 
             let wd_font = theme::font(9.2, theme::Weight::Bold);
             let wd = model::weekday_short(date).to_uppercase();
@@ -457,7 +457,7 @@ impl PlanmeApp {
     fn planner_composer(&mut self, ui: &mut Ui, width: f32, now: f64) {
         let h = 164.0;
         let (rect, _) = ui.allocate_exact_size(vec2(width, h), Sense::hover());
-        paint_card(ui.painter(), rect, 22, theme::CARD, theme::BORDER);
+        paint_card(ui.painter(), rect, 6, theme::CARD, theme::BORDER);
 
         let left = rect.left() + 20.0;
         let right = rect.right() - 20.0;
@@ -605,7 +605,7 @@ impl PlanmeApp {
         let rows_h = tasks.len().max(3) as f32 * row_h;
         let h = 74.0 + rows_h + 18.0;
         let (rect, _) = ui.allocate_exact_size(vec2(width, h), Sense::hover());
-        paint_card(ui.painter(), rect, 22, theme::CARD, theme::BORDER);
+        paint_card(ui.painter(), rect, 6, theme::CARD, theme::BORDER);
 
         let p = ui.painter();
         let title = if date == self.today {
@@ -639,7 +639,7 @@ impl PlanmeApp {
         // Progress pill on the right of the header
         let pill_w = 96.0;
         let pill = Rect::from_min_size(pos2(rect.right() - 22.0 - pill_w, rect.top() + 26.0), vec2(pill_w, 26.0));
-        p.rect_filled(pill, CornerRadius::same(13), theme::CARD_SOFT);
+        p.rect_filled(pill, CornerRadius::same(4), theme::CARD_SOFT);
         paint_progress(
             p,
             Rect::from_min_size(pos2(pill.left() + 10.0, pill.center().y - 3.0), vec2(pill.width() - 20.0, 6.0)),
@@ -711,9 +711,9 @@ impl PlanmeApp {
         paint_card(
             ui.painter(),
             rect,
-            22,
-            theme::SIDEBAR,
-            if complete { theme::alpha(theme::GREEN_BRIGHT, 0.35) } else { theme::alpha(Color32::WHITE, 0.05) },
+            6,
+            theme::CARD,
+            if complete { theme::alpha(theme::GREEN, 0.35) } else { theme::BORDER },
         );
 
         let p = ui.painter();
@@ -723,7 +723,7 @@ impl PlanmeApp {
             rect.top() + 18.0,
             "DAY AT A GLANCE",
             theme::font(8.5, theme::Weight::Bold),
-            theme::GREEN_GLOW,
+            theme::GREEN_DARK,
             1.4,
             Align::LEFT,
         );
@@ -732,12 +732,12 @@ impl PlanmeApp {
         let center = pos2(rect.center().x, rect.top() + 118.0);
         let radius = 50.0;
         let width_arc = 11.0;
-        p.circle_stroke(center, radius, Stroke::new(width_arc, theme::HERO_PANEL_LINE));
+        p.circle_stroke(center, radius, Stroke::new(width_arc, theme::BORDER));
         let frac = stat.ratio();
         if frac > 0.001 && date <= self.today {
             let start = -std::f32::consts::FRAC_PI_2;
             let end = start + std::f32::consts::TAU * frac;
-            let color = if complete { theme::GREEN_GLOW } else { theme::GREEN_BRIGHT };
+            let color = if complete { theme::GREEN_DARK } else { theme::GREEN };
             p.circle_stroke(center, radius, Stroke::new(width_arc, color));
             // Rounded cap at the leading edge.
             let tip = center + vec2(end.cos() * radius, end.sin() * radius);
@@ -751,7 +751,7 @@ impl PlanmeApp {
             Align2::CENTER_CENTER,
             &count_text,
             big_font,
-            theme::HERO_TEXT,
+            theme::INK,
         );
         let _ = count_rect;
         p.text(
@@ -759,7 +759,7 @@ impl PlanmeApp {
             Align2::CENTER_CENTER,
             format!("of {} done", stat.planned),
             theme::font(10.6, theme::Weight::Medium),
-            theme::HERO_MUTED,
+            theme::MUTED,
         );
 
         // Status title + copy
@@ -782,7 +782,7 @@ impl PlanmeApp {
             Align2::LEFT_CENTER,
             headline,
             theme::display(22.0),
-            if complete { theme::GREEN_GLOW } else { theme::HERO_TEXT },
+            if complete { theme::GREEN_DARK } else { theme::INK },
         );
         let copy_font = theme::font(10.6, theme::Weight::Medium);
         let copy = widgets::ellipsize(p, &body, &copy_font, (width - 44.0).max(40.0));
@@ -791,7 +791,7 @@ impl PlanmeApp {
             Align2::LEFT_CENTER,
             copy,
             copy_font,
-            theme::HERO_MUTED,
+            theme::MUTED,
         );
 
         // Footer strip: planned / done / left
@@ -815,7 +815,7 @@ impl PlanmeApp {
                 Align2::LEFT_CENTER,
                 format!("{value}"),
                 theme::font(11.0, theme::Weight::Bold),
-                theme::HERO_TEXT,
+                theme::INK,
             );
         }
     }
@@ -835,7 +835,7 @@ impl PlanmeApp {
         let row_h = 46.0;
         let h = 68.0 + upcoming.len().max(2) as f32 * row_h + 14.0;
         let (rect, _) = ui.allocate_exact_size(vec2(width, h), Sense::hover());
-        paint_card(ui.painter(), rect, 22, theme::CARD, theme::BORDER);
+        paint_card(ui.painter(), rect, 6, theme::CARD, theme::BORDER);
 
         ui.painter().text(
             pos2(rect.left() + 22.0, rect.top() + 16.0),
@@ -887,7 +887,7 @@ impl PlanmeApp {
             let t = widgets::hover_amount(ui, id, resp.hovered());
             let p = ui.painter();
             if t > 0.001 {
-                p.rect_filled(row, CornerRadius::same(12), theme::mix(theme::CARD, theme::CARD_SOFT, t));
+                p.rect_filled(row, CornerRadius::same(4), theme::mix(theme::CARD, theme::CARD_SOFT, t));
             }
             // Date badge
             let badge = Rect::from_min_size(pos2(row.left() + 10.0, row.center().y - 12.0), vec2(56.0, 24.0));
@@ -909,7 +909,7 @@ impl PlanmeApp {
             };
             let badge_font = theme::font(8.9, theme::Weight::Bold);
             let label = widgets::ellipsize(p, &label, &badge_font, 46.0);
-            p.rect_filled(badge, CornerRadius::same(8), fill);
+            p.rect_filled(badge, CornerRadius::same(3), fill);
             p.text(badge.center(), Align2::CENTER_CENTER, label, badge_font, ink);
 
             let arrow_rect = Rect::from_center_size(pos2(row.right() - 16.0, row.center().y), vec2(13.0, 13.0));
@@ -955,11 +955,11 @@ impl PlanmeApp {
         let h = 186.0;
         let (rect, _) = ui.allocate_exact_size(vec2(width, h), Sense::hover());
         let p = ui.painter();
-        p.rect_filled(rect, CornerRadius::same(22), theme::SIDEBAR_2);
+        p.rect_filled(rect, CornerRadius::same(6), theme::SIDEBAR_2);
         p.rect_stroke(
             rect,
-            CornerRadius::same(22),
-            Stroke::new(1.0, theme::alpha(theme::GREEN_BRIGHT, 0.18)),
+            CornerRadius::same(6),
+            Stroke::new(1.0, theme::alpha(theme::GREEN, 0.18)),
             StrokeKind::Inside,
         );
         // Decorative leaves tucked into the bottom-right corner.
@@ -969,7 +969,7 @@ impl PlanmeApp {
             62.0,
             26.0,
             -0.9,
-            theme::alpha(theme::GREEN_BRIGHT, 0.10),
+            theme::alpha(theme::GREEN, 0.10),
         );
         icons::paint_leaf(
             p,
@@ -977,7 +977,7 @@ impl PlanmeApp {
             44.0,
             18.0,
             -0.35,
-            theme::alpha(theme::GREEN_BRIGHT, 0.08),
+            theme::alpha(theme::GREEN, 0.08),
         );
 
         let left = rect.left() + 22.0;
@@ -987,7 +987,7 @@ impl PlanmeApp {
             rect.top() + 18.0,
             "TODAY'S RITUAL",
             theme::font(8.4, theme::Weight::Bold),
-            theme::GREEN_GLOW,
+            theme::GREEN_DARK,
             1.4,
             Align::LEFT,
         );
@@ -998,7 +998,7 @@ impl PlanmeApp {
             pos2(left, rect.top() + 42.0),
             &format!("“{quote}”"),
             theme::display(25.0),
-            theme::HERO_TEXT,
+            theme::INK,
             width - 96.0,
             Some(30.0),
         );

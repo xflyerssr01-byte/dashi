@@ -1,11 +1,9 @@
-//! The editor: a centred prose surface for docs and notes, and a dark code
-//! workbench with syntax highlighting, a console and a local runner for scripts.
+//! The editor: a centred prose surface for docs and notes.
 
-use crate::app::{EditorSession, PlanmeApp, View};
-use crate::highlight;
+use crate::app::{EditorSession, DashiApp, View};
 use crate::icons::{self, Icon};
 use crate::markdown;
-use crate::model::{self, ItemKind, ScriptLang};
+use crate::model::{self, ItemKind};
 use crate::theme;
 use crate::widgets::{self, BtnKind, FieldStyle, IconBtnKind};
 use chrono::{Datelike, Local};
@@ -26,8 +24,6 @@ enum EditorAction {
     Export,
     Delete,
     Favorite,
-    Run,
-    ClearConsole,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -136,7 +132,7 @@ fn apply_md_action(text: &mut String, sel: Sel, action: MdAction) -> Sel {
 // Entry point
 // ---------------------------------------------------------------------------
 
-impl PlanmeApp {
+impl DashiApp {
     pub fn editor_ui(&mut self, ui: &mut Ui, content: Rect, now: f64) {
         if self.editor.is_none() {
             return;
@@ -167,7 +163,7 @@ impl PlanmeApp {
                     ui.add_space(12.0);
                     match sess.kind {
                         ItemKind::Doc | ItemKind::Note => doc_editor(ui, width, sess, &mut action),
-                        ItemKind::Script => script_editor(ui, width, sess, &ctx, &mut action),
+                        ItemKind::Script => doc_editor(ui, width, sess, &mut action),
                     }
                     ui.add_space(10.0);
                 });
@@ -182,18 +178,9 @@ impl PlanmeApp {
                     self.request_delete_item(&id);
                 }
             }
-            Some(EditorAction::Run) => self.start_run(now, &ctx),
             Some(EditorAction::Favorite) => {
                 if let Some(sess) = self.editor.as_mut() {
                     sess.favorite = !sess.favorite;
-                }
-            }
-            Some(EditorAction::ClearConsole) => {
-                if let Some(sess) = self.editor.as_mut() {
-                    sess.run.output.clear();
-                    sess.run.success = None;
-                    sess.run.duration_ms = None;
-                    sess.run.timed_out = false;
                 }
             }
             None => {}
@@ -279,7 +266,7 @@ fn editor_topbar(ui: &mut Ui, width: f32, sess: &mut EditorSession, back_target:
         let t = widgets::hover_amount(ui, Id::new("editor_favorite"), fav_resp.hovered());
         ui.painter().rect_filled(
             fav_rect,
-            CornerRadius::same(12),
+            CornerRadius::same(4),
             theme::mix(theme::AMBER_SOFT, Color32::from_rgb(0xF7, 0xE6, 0xC8), t),
         );
         icons::paint(
@@ -334,7 +321,7 @@ fn doc_editor(ui: &mut Ui, width: f32, sess: &mut EditorSession, action: &mut Op
     Frame::new()
         .fill(theme::CARD_BRIGHT)
         .stroke(Stroke::new(1.0, theme::BORDER))
-        .corner_radius(CornerRadius::same(24))
+        .corner_radius(CornerRadius::same(6))
         .inner_margin(Margin::symmetric(outer_margin, 26))
         .shadow(theme::card_shadow())
         .show(ui, |ui| {
@@ -363,7 +350,7 @@ fn doc_editor_inner(ui: &mut Ui, col_w: f32, sess: &mut EditorSession, action: &
     {
         let tile = Rect::from_min_size(pos2(top_rect.left(), top_rect.top() + 2.0), vec2(28.0, 28.0));
         let p = ui.painter();
-        p.rect_filled(tile, CornerRadius::same(9), kind.soft());
+        p.rect_filled(tile, CornerRadius::same(3), kind.soft());
         icons::paint(
             p,
             kind.icon(),
@@ -390,8 +377,8 @@ fn doc_editor_inner(ui: &mut Ui, col_w: f32, sess: &mut EditorSession, action: &
         let seg_w = 152.0;
         let seg = Rect::from_min_size(pos2(top_rect.right() - seg_w, top_rect.top()), vec2(seg_w, 32.0));
         let p = ui.painter();
-        p.rect_filled(seg, CornerRadius::same(11), theme::CARD_SOFT);
-        p.rect_stroke(seg, CornerRadius::same(11), Stroke::new(1.0, theme::BORDER), StrokeKind::Inside);
+        p.rect_filled(seg, CornerRadius::same(4), theme::CARD_SOFT);
+        p.rect_stroke(seg, CornerRadius::same(4), Stroke::new(1.0, theme::BORDER), StrokeKind::Inside);
         let half = (seg.width() - 4.0) * 0.5;
         for (i, (label, icon, preview)) in [("Write", Icon::Edit, false), ("Preview", Icon::Eye, true)].into_iter().enumerate() {
             let r = Rect::from_min_size(
@@ -407,10 +394,10 @@ fn doc_editor_inner(ui: &mut Ui, col_w: f32, sess: &mut EditorSession, action: &
             let t = widgets::hover_amount(ui, id, resp.hovered());
             let p = ui.painter();
             if selected {
-                p.rect_filled(r, CornerRadius::same(9), theme::CARD_BRIGHT);
-                p.rect_stroke(r, CornerRadius::same(9), Stroke::new(1.0, theme::BORDER_STRONG), StrokeKind::Inside);
+                p.rect_filled(r, CornerRadius::same(3), theme::CARD_BRIGHT);
+                p.rect_stroke(r, CornerRadius::same(3), Stroke::new(1.0, theme::BORDER_STRONG), StrokeKind::Inside);
             } else if t > 0.001 {
-                p.rect_filled(r, CornerRadius::same(9), theme::alpha(theme::CARD_BRIGHT, t * 0.6));
+                p.rect_filled(r, CornerRadius::same(3), theme::alpha(theme::CARD_BRIGHT, t * 0.6));
             }
             let fg = if selected {
                 theme::INK
@@ -535,10 +522,10 @@ fn doc_editor_inner(ui: &mut Ui, col_w: f32, sess: &mut EditorSession, action: &
             }
             let t = widgets::hover_amount(ui, cid, resp.hovered());
             let p = ui.painter();
-            p.rect_filled(chip, CornerRadius::same(10), theme::mix(kind.soft(), theme::CARD_SOFT, t * 0.4));
+            p.rect_filled(chip, CornerRadius::same(4), theme::mix(kind.soft(), theme::CARD_SOFT, t * 0.4));
             p.rect_stroke(
                 chip,
-                CornerRadius::same(10),
+                CornerRadius::same(4),
                 Stroke::new(1.0, theme::alpha(kind.accent(), 0.16 + t * 0.2)),
                 StrokeKind::Inside,
             );
@@ -622,7 +609,7 @@ fn doc_editor_inner(ui: &mut Ui, col_w: f32, sess: &mut EditorSession, action: &
         Frame::new()
             .fill(theme::CARD)
             .stroke(Stroke::new(1.0, theme::BORDER))
-            .corner_radius(CornerRadius::same(18))
+            .corner_radius(CornerRadius::same(6))
             .inner_margin(Margin::symmetric(24, 22))
             .show(ui, |ui| {
                 ui.set_width(col_w - 48.0);
@@ -679,7 +666,7 @@ fn doc_editor_inner(ui: &mut Ui, col_w: f32, sess: &mut EditorSession, action: &
         // Paint a soft backing strip for the toolbar.
         ui.painter().rect_filled(
             Rect::from_min_size(tb_rect.min, vec2(col_w, 34.0)),
-            CornerRadius::same(11),
+            CornerRadius::same(4),
             theme::CARD_SOFT,
         );
         let mut x = tb_rect.left() + 5.0;
@@ -706,10 +693,10 @@ fn doc_editor_inner(ui: &mut Ui, col_w: f32, sess: &mut EditorSession, action: &
             let t = widgets::hover_amount(ui, id, resp.hovered());
             let p = ui.painter();
             if t > 0.001 {
-                p.rect_filled(r, CornerRadius::same(8), theme::mix(theme::CARD_SOFT, theme::CARD_BRIGHT, t));
+                p.rect_filled(r, CornerRadius::same(3), theme::mix(theme::CARD_SOFT, theme::CARD_BRIGHT, t));
                 p.rect_stroke(
                     r,
-                    CornerRadius::same(8),
+                    CornerRadius::same(3),
                     Stroke::new(1.0, theme::alpha(theme::BORDER_STRONG, t)),
                     StrokeKind::Inside,
                 );
@@ -737,7 +724,7 @@ fn doc_editor_inner(ui: &mut Ui, col_w: f32, sess: &mut EditorSession, action: &
     let write_frame = Frame::new()
         .fill(theme::CARD_SOFT)
         .stroke(Stroke::new(1.0, theme::BORDER))
-        .corner_radius(CornerRadius::same(18))
+        .corner_radius(CornerRadius::same(6))
         .inner_margin(Margin::symmetric(24, 20))
         .show(ui, |ui| {
             ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
@@ -801,512 +788,6 @@ fn footer_helper_note(ui: &mut Ui, col_w: f32, note: &str) {
     );
 }
 
-// ---------------------------------------------------------------------------
-// Script workbench
-// ---------------------------------------------------------------------------
-
-fn dark_field_style() -> FieldStyle {
-    FieldStyle {
-        fill: Color32::from_rgba_unmultiplied(255, 255, 255, 9),
-        hover_fill: Color32::from_rgba_unmultiplied(255, 255, 255, 14),
-        focus_fill: Color32::from_rgba_unmultiplied(255, 255, 255, 18),
-        border: theme::CODE_LINE,
-        hover_border: Color32::from_rgb(0x35, 0x58, 0x48),
-        focus_border: theme::GREEN_BRIGHT,
-        text: theme::CODE_TEXT,
-        hint: theme::CODE_MUTED,
-        radius: 10,
-    }
-}
-
-fn lang_dot(lang: ScriptLang) -> Color32 {
-    match lang {
-        ScriptLang::JavaScript => theme::AMBER_BRIGHT,
-        ScriptLang::Python => theme::GREEN_BRIGHT,
-        ScriptLang::PowerShell => Color32::from_rgb(0x7F, 0xB8, 0xF0),
-    }
-}
-
-#[allow(clippy::too_many_arguments)]
-fn dark_chip(
-    ui: &Ui,
-    rect: Rect,
-    id: Id,
-    label: &str,
-    dot: Color32,
-    selected: bool,
-    font: FontId,
-) -> egui::Response {
-    let resp = ui.interact(rect, id, Sense::click());
-    if resp.hovered() {
-        ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
-    }
-    let t = widgets::hover_amount(ui, id, resp.hovered());
-    let base_fill = if selected {
-        Color32::from_rgba_unmultiplied(0x4C, 0xD1, 0x8A, 36)
-    } else {
-        Color32::from_rgba_unmultiplied(255, 255, 255, 7)
-    };
-    let hover_fill = if selected {
-        Color32::from_rgba_unmultiplied(0x4C, 0xD1, 0x8A, 56)
-    } else {
-        Color32::from_rgba_unmultiplied(255, 255, 255, 18)
-    };
-    let border = if selected {
-        theme::alpha(theme::GREEN_BRIGHT, 0.55)
-    } else {
-        theme::mix(theme::CODE_LINE, Color32::from_rgb(0x3A, 0x5E, 0x4D), t)
-    };
-    let text = if selected {
-        theme::LIME
-    } else {
-        theme::mix(theme::SIDEBAR_MUTED, theme::CODE_TEXT, t)
-    };
-    let p = ui.painter();
-    p.rect_filled(rect, CornerRadius::same(11), theme::mix(base_fill, hover_fill, t));
-    p.rect_stroke(rect, CornerRadius::same(11), Stroke::new(1.0, border), StrokeKind::Inside);
-    p.circle_filled(pos2(rect.left() + 14.0, rect.center().y), 3.2, dot);
-    p.text(
-        pos2(rect.left() + 23.0, rect.center().y),
-        Align2::LEFT_CENTER,
-        label,
-        font,
-        text,
-    );
-    resp
-}
-
-fn script_editor(ui: &mut Ui, width: f32, sess: &mut EditorSession, ctx: &Context, action: &mut Option<EditorAction>) {
-    let lang = sess.lang_or_default();
-    let running = sess.run.running;
-
-    Frame::new()
-        .fill(theme::CODE_BG)
-        .stroke(Stroke::new(1.0, Color32::from_rgb(0x24, 0x40, 0x34)))
-        .corner_radius(CornerRadius::same(24))
-        .inner_margin(Margin::same(0))
-        .shadow(theme::card_shadow())
-        .show(ui, |ui| {
-            ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
-            ui.set_width(width);
-
-            // ---------------- Header strip ----------------
-            let header_h = 72.0;
-            let (header, _) = ui.allocate_exact_size(vec2(width, header_h), Sense::hover());
-            {
-                let p = ui.painter();
-                p.rect_filled(
-                    header,
-                    CornerRadius {
-                        nw: 23,
-                        ne: 23,
-                        sw: 0,
-                        se: 0,
-                    },
-                    theme::CODE_PANEL,
-                );
-                p.line_segment(
-                    [pos2(header.left(), header.bottom() - 0.5), pos2(header.right(), header.bottom() - 0.5)],
-                    Stroke::new(1.0, theme::CODE_LINE),
-                );
-                for (i, c) in [theme::CLAY, theme::AMBER, theme::GREEN_BRIGHT].into_iter().enumerate() {
-                    p.circle_filled(pos2(header.left() + 26.0 + i as f32 * 15.0, header.center().y), 4.2, theme::alpha(c, 0.9));
-                }
-            }
-            // Filename field
-            let field_rect = Rect::from_min_size(pos2(header.left() + 82.0, header.center().y - 19.0), vec2(300.0_f32.min(width - 300.0).max(150.0), 38.0));
-            let name_id = Id::new(("editor_script_name", &sess.id));
-            let want_name_focus = sess.focus_title;
-            sess.focus_title = false;
-            let name_resp = widgets::text_field(
-                ui,
-                field_rect,
-                name_id,
-                &mut sess.title,
-                "script-name.js",
-                theme::mono(13.4),
-                dark_field_style(),
-                34.0,
-                12.0,
-            );
-            if want_name_focus {
-                // New scripts open with the default filename selected, so
-                // typing a name replaces it instead of appending to it.
-                name_resp.request_focus();
-                let len = sess.title.chars().count();
-                let mut state = TextEditState::load(ctx, name_id).unwrap_or_default();
-                state
-                    .cursor
-                    .set_char_range(Some(CCursorRange::two(CCursor::new(0), CCursor::new(len))));
-                state.store(ctx, name_id);
-            }
-            icons::paint(
-                ui.painter(),
-                Icon::Code,
-                Rect::from_center_size(pos2(field_rect.left() + 17.0, field_rect.center().y), vec2(15.0, 15.0)),
-                theme::GREEN_GLOW,
-                1.85,
-            );
-            // Right meta
-            let now_dt = Local::now();
-            let meta_font = theme::font(9.4, theme::Weight::Medium);
-            let edited = format!("edited {}", model::relative_time(sess.updated_at, now_dt));
-            let meta_w = widgets::text_width(ui.painter(), &edited, &meta_font);
-            if field_rect.right() + 20.0 + meta_w + 120.0 < header.right() {
-                ui.painter().text(
-                    pos2(header.right() - 24.0, header.center().y),
-                    Align2::RIGHT_CENTER,
-                    edited,
-                    meta_font,
-                    theme::CODE_MUTED,
-                );
-            }
-
-            // ---------------- Language + Run row ----------------
-            let row_h = 58.0;
-            let (row, _) = ui.allocate_exact_size(vec2(width, row_h), Sense::hover());
-            let chip_font = theme::font(11.6, theme::Weight::SemiBold);
-            let mut x = row.left() + 22.0;
-            for l in ScriptLang::ALL {
-                let label = l.label();
-                let w = widgets::text_width(ui.painter(), label, &chip_font) + 32.0;
-                let r = Rect::from_min_size(pos2(x, row.center().y - 16.0), vec2(w, 32.0));
-                let resp = dark_chip(
-                    ui,
-                    r,
-                    Id::new(("script_lang", label)),
-                    label,
-                    lang_dot(l),
-                    lang == l,
-                    chip_font.clone(),
-                )
-                .on_hover_text(format!("Switch to {} — press Run to execute", label));
-                if resp.clicked() && lang != l {
-                    let old = lang;
-                    let old_ext = format!(".{}", old.extension());
-                    let new_ext = format!(".{}", l.extension());
-                    if sess.title.ends_with(&old_ext) {
-                        let keep = sess.title.len() - old_ext.len();
-                        sess.title.truncate(keep);
-                        sess.title.push_str(&new_ext);
-                    }
-                    let starter = sess.body.trim().is_empty() || sess.body.trim() == old.starter_body().trim();
-                    if starter {
-                        sess.body = l.starter_body().to_string();
-                    }
-                    sess.lang = Some(l);
-                }
-                x += w + 7.0;
-            }
-
-            // Run button
-            let run_rect = Rect::from_min_size(pos2(row.right() - 22.0 - 112.0, row.center().y - 19.0), vec2(112.0, 38.0));
-            // Shortcut keycap to the left of the Run button.
-            {
-                let kc_label = "Ctrl Enter";
-                let kf = theme::mono(9.2);
-                let kw = (widgets::text_width(ui.painter(), kc_label, &kf) + 14.0).max(26.0);
-                if run_rect.left() - 12.0 - kw > x + 12.0 {
-                    crate::app::paint_keycap(ui.painter(), pos2(run_rect.left() - 10.0 - kw, row.center().y), kc_label, true);
-                }
-            }
-            let run_resp = ui.interact(run_rect, Id::new("script_run"), Sense::click());
-            if run_resp.hovered() && !running {
-                ui.ctx().set_cursor_icon(CursorIcon::PointingHand);
-            }
-            let rt = widgets::hover_amount(ui, Id::new("script_run"), run_resp.hovered() && !running);
-            let fill = if running {
-                Color32::from_rgb(0x1E, 0x6B, 0x4B)
-            } else {
-                theme::mix(theme::GREEN, theme::GREEN_HOVER, rt)
-            };
-            let p = ui.painter();
-            p.rect_filled(run_rect, CornerRadius::same(13), fill);
-            if !running {
-                let glow = Rect::from_min_size(run_rect.min, run_rect.size());
-                p.rect_stroke(
-                    glow,
-                    CornerRadius::same(13),
-                    Stroke::new(1.0, theme::alpha(theme::GREEN_GLOW, 0.28)),
-                    StrokeKind::Inside,
-                );
-            }
-            let run_font = theme::font(12.6, theme::Weight::Bold);
-            let label = if running { "Running" } else { "Run" };
-            let lw = widgets::text_width(p, label, &run_font);
-            let start = run_rect.center().x - (lw + 20.0) * 0.5;
-            if running {
-                icons::paint_spinner(
-                    p,
-                    pos2(start + 6.0, run_rect.center().y),
-                    6.0,
-                    ui.input(|i| i.time) as f32,
-                    theme::LIME,
-                    Color32::from_rgba_unmultiplied(255, 255, 255, 40),
-                );
-            } else {
-                icons::paint(
-                    p,
-                    Icon::Play,
-                    Rect::from_center_size(pos2(start + 6.5, run_rect.center().y), vec2(13.0, 13.0)),
-                    Color32::from_rgb(0xFF, 0xFD, 0xF8),
-                    1.8,
-                );
-            }
-            p.text(
-                pos2(start + 20.0, run_rect.center().y),
-                Align2::LEFT_CENTER,
-                label,
-                run_font,
-                if running { theme::LIME } else { Color32::from_rgb(0xFF, 0xFD, 0xF8) },
-            );
-            if run_resp.clicked() && !running {
-                *action = Some(EditorAction::Run);
-            }
-
-            // ---------------- Code area ----------------
-            let code_id = Id::new(("editor_code", &sess.id));
-            let code_font = theme::mono(13.0);
-            let job = highlight::highlight_code(&sess.body, lang, 13.0, Some(CODE_LINE_H), f32::INFINITY);
-            let galley = ui.fonts(|f| f.layout_job(job));
-            let text_size = galley.size();
-            let lines = sess.body.lines().count().max(1) + usize::from(sess.body.ends_with('\n'));
-            let text_h = text_size.y.max(CODE_LINE_H * lines as f32);
-            let content_h = text_h.max(14.0 * CODE_LINE_H);
-            let code_h = content_h + 36.0;
-            let (code_rect, _) = ui.allocate_exact_size(vec2(width, code_h), Sense::hover());
-
-            // Line-number gutter
-            {
-                let p = ui.painter();
-                let gutter_right = code_rect.left() + 62.0;
-                for i in 0..lines {
-                    let y = code_rect.top() + 18.0 + i as f32 * CODE_LINE_H + CODE_LINE_H * 0.5;
-                    p.text(
-                        pos2(gutter_right, y),
-                        Align2::RIGHT_CENTER,
-                        format!("{}", i + 1),
-                        theme::mono(11.4),
-                        theme::alpha(theme::CODE_MUTED, 0.85),
-                    );
-                }
-                p.line_segment(
-                    [
-                        pos2(gutter_right + 12.0, code_rect.top() + 16.0),
-                        pos2(gutter_right + 12.0, code_rect.bottom() - 18.0),
-                    ],
-                    Stroke::new(1.0, theme::alpha(theme::CODE_LINE, 0.65)),
-                );
-            }
-
-            let edit_rect = Rect::from_min_max(
-                pos2(code_rect.left() + 86.0, code_rect.top() + 18.0),
-                pos2(code_rect.right() - 12.0, code_rect.bottom() - 6.0),
-            );
-            widgets::in_rect(ui, edit_rect, |ui| {
-                // Keep the outer scroll viewport's clip: replacing it outright
-                // would let code paint over the header once the page scrolls.
-                ui.set_clip_rect(ui.clip_rect().intersect(edit_rect));
-                ScrollArea::horizontal()
-                    .id_salt(("script_code_h", &sess.id))
-                    .auto_shrink([false, false])
-                    .show(ui, |ui| {
-                        let vis = ui.visuals_mut();
-                        vis.selection.bg_fill = Color32::from_rgba_unmultiplied(0x4C, 0xD1, 0x8A, 96);
-                        vis.selection.stroke = Stroke::new(1.0, theme::CODE_TEXT);
-                        vis.text_cursor.stroke = Stroke::new(1.8, theme::LIME);
-                        let mut layouter = |ui: &Ui, text: &str, _wrap_width: f32| -> Arc<Galley> {
-                            let job = highlight::highlight_code(text, lang, 13.0, Some(CODE_LINE_H), f32::INFINITY);
-                            ui.fonts(|fonts| fonts.layout_job(job))
-                        };
-                        TextEdit::multiline(&mut sess.body)
-                            .id(code_id)
-                            .frame(false)
-                            .margin(Margin::same(0))
-                            .font(code_font.clone())
-                            .text_color(theme::CODE_TEXT)
-                            .hint_text(
-                                egui::RichText::new("// Write your script here…")
-                                    .font(code_font.clone())
-                                    .color(theme::CODE_MUTED),
-                            )
-                            .desired_width((text_size.x + 30.0).max(edit_rect.width()))
-                            .desired_rows(14)
-                            .layouter(&mut layouter)
-                            .show(ui);
-                    });
-            });
-
-            // ---------------- Console ----------------
-            let out_color = if sess.run.success == Some(false) {
-                Color32::from_rgb(0xFF, 0xB4, 0xA4)
-            } else {
-                theme::CODE_TEXT
-            };
-            let wrap_w = (width - 52.0).max(80.0);
-            let output_galley = if !running && !sess.run.output.is_empty() {
-                let job = highlight::plain_code_job(&sess.run.output, 12.4, Some(19.0), wrap_w, out_color);
-                Some(ui.fonts(|f| f.layout_job(job)))
-            } else {
-                None
-            };
-            let body_h = if running {
-                46.0
-            } else if let Some(g) = &output_galley {
-                g.size().y.min(186.0).max(36.0)
-            } else {
-                54.0
-            };
-            let console_h = 46.0 + 6.0 + body_h + 20.0;
-            let (console, _) = ui.allocate_exact_size(vec2(width, console_h), Sense::hover());
-            let p = ui.painter();
-            p.line_segment(
-                [pos2(console.left(), console.top() + 0.5), pos2(console.right(), console.top() + 0.5)],
-                Stroke::new(1.0, theme::CODE_LINE),
-            );
-            // Console header
-            let head_cy = console.top() + 23.0;
-            icons::paint(
-                p,
-                Icon::Terminal,
-                Rect::from_center_size(pos2(console.left() + 30.0, head_cy), vec2(15.0, 15.0)),
-                theme::GREEN_GLOW,
-                1.8,
-            );
-            widgets::tracked_text(
-                p,
-                console.left() + 46.0,
-                head_cy - 5.0,
-                "CONSOLE",
-                theme::font(8.8, theme::Weight::Bold),
-                theme::SIDEBAR_MUTED,
-                1.45,
-                Align::LEFT,
-            );
-
-            // Status pill
-            let (status, dot_c, pill_fill, pill_text) = if running {
-                (
-                    "Running".to_string(),
-                    theme::AMBER_BRIGHT,
-                    Color32::from_rgba_unmultiplied(0xE0, 0x9E, 0x48, 32),
-                    theme::AMBER_BRIGHT,
-                )
-            } else {
-                match (sess.run.success, sess.run.timed_out) {
-                    (Some(true), _) => (
-                        "Finished".to_string(),
-                        theme::GREEN_BRIGHT,
-                        Color32::from_rgba_unmultiplied(0x4C, 0xD1, 0x8A, 30),
-                        theme::GREEN_GLOW,
-                    ),
-                    (Some(false), true) => (
-                        "Timed out".to_string(),
-                        Color32::from_rgb(0xFF, 0x9C, 0x88),
-                        Color32::from_rgba_unmultiplied(0xC2, 0x53, 0x43, 60),
-                        Color32::from_rgb(0xFF, 0xB4, 0xA4),
-                    ),
-                    (Some(false), false) => (
-                        "Exited with errors".to_string(),
-                        Color32::from_rgb(0xFF, 0x9C, 0x88),
-                        Color32::from_rgba_unmultiplied(0xC2, 0x53, 0x43, 54),
-                        Color32::from_rgb(0xFF, 0xB4, 0xA4),
-                    ),
-                    _ => (
-                        "Ready".to_string(),
-                        theme::CODE_MUTED,
-                        Color32::from_rgba_unmultiplied(255, 255, 255, 12),
-                        theme::SIDEBAR_MUTED,
-                    ),
-                }
-            };
-            let pill_font = theme::font(10.2, theme::Weight::SemiBold);
-            let pw = widgets::text_width(p, &status, &pill_font) + 30.0;
-            let pill = Rect::from_min_size(pos2(console.left() + 118.0, head_cy - 11.0), vec2(pw, 22.0));
-            p.rect_filled(pill, CornerRadius::same(11), pill_fill);
-            p.circle_filled(pos2(pill.left() + 11.0, pill.center().y), 2.8, dot_c);
-            p.text(
-                pos2(pill.left() + 18.0, pill.center().y),
-                Align2::LEFT_CENTER,
-                &status,
-                pill_font,
-                pill_text,
-            );
-            if let Some(ms) = sess.run.duration_ms {
-                if !running {
-                    let df = theme::mono(10.2);
-                    p.text(
-                        pos2(pill.right() + 10.0, head_cy),
-                        Align2::LEFT_CENTER,
-                        format!("{} ms", ms),
-                        df,
-                        theme::CODE_MUTED,
-                    );
-                }
-            }
-
-            // Clear button
-            if !running && !sess.run.output.is_empty() {
-                let clear_rect = Rect::from_min_size(pos2(console.right() - 22.0 - 58.0, head_cy - 14.0), vec2(58.0, 28.0));
-                if widgets::button(
-                    ui,
-                    clear_rect,
-                    Id::new("console_clear"),
-                    "Clear",
-                    None,
-                    BtnKind::OnDark,
-                    theme::font(10.8, theme::Weight::SemiBold),
-                    true,
-                )
-                .clicked()
-                {
-                    *action = Some(EditorAction::ClearConsole);
-                }
-            }
-
-            // Console body
-            let body_top = console.top() + 46.0 + 6.0;
-            if running {
-                let time = ui.input(|i| i.time) as f32;
-                icons::paint_spinner(
-                    ui.painter(),
-                    pos2(console.left() + 31.0, body_top + 12.0),
-                    7.0,
-                    time,
-                    theme::GREEN_GLOW,
-                    Color32::from_rgba_unmultiplied(255, 255, 255, 26),
-                );
-                ui.painter().text(
-                    pos2(console.left() + 48.0, body_top + 12.0),
-                    Align2::LEFT_CENTER,
-                    format!("Running with {} — output appears here…", lang.runner_name()),
-                    theme::mono(12.2),
-                    theme::CODE_TEXT,
-                );
-                ctx.request_repaint();
-            } else if let Some(galley) = output_galley {
-                let clip = Rect::from_min_size(pos2(console.left() + 26.0, body_top), vec2(wrap_w, body_h));
-                let cp = ui.painter().with_clip_rect(clip.intersect(ui.clip_rect()));
-                cp.galley(clip.min, galley, out_color);
-            } else {
-                let p = ui.painter();
-                p.text(
-                    pos2(console.left() + 26.0, body_top + 10.0),
-                    Align2::LEFT_CENTER,
-                    format!("Press Run (or Ctrl+Enter) to execute this {} script locally.", lang.label()),
-                    theme::font(12.0, theme::Weight::Medium),
-                    theme::SIDEBAR_MUTED,
-                );
-                p.text(
-                    pos2(console.left() + 26.0, body_top + 32.0),
-                    Align2::LEFT_CENTER,
-                    "stdout and stderr are shown together · 15 second timeout · nothing leaves this device",
-                    theme::font(10.6, theme::Weight::Medium),
-                    theme::alpha(theme::CODE_MUTED, 0.95),
-                );
-            }
-        });
-}
 
 #[cfg(test)]
 mod tests {

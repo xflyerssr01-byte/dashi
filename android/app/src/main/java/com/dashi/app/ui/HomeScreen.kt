@@ -1,4 +1,4 @@
-package com.planme.app.ui
+package com.dashi.app.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -29,19 +29,19 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.planme.app.model.Category
-import com.planme.app.model.ItemKind
-import com.planme.app.model.Priority
-import com.planme.app.model.TaskItem
-import com.planme.app.model.WorkspaceData
-import com.planme.app.model.WorkspaceLogic
+import com.dashi.app.model.Category
+import com.dashi.app.model.ItemKind
+import com.dashi.app.model.Priority
+import com.dashi.app.model.TaskItem
+import com.dashi.app.model.WorkspaceData
+import com.dashi.app.model.WorkspaceLogic
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @Composable
 fun HomeScreen(
-    vm: PlanmeViewModel,
+    vm: DashiViewModel,
     ws: WorkspaceData,
     onOpenPlanner: (LocalDate) -> Unit,
     onOpenEditor: (String) -> Unit,
@@ -141,10 +141,6 @@ fun HomeScreen(
                         onClick = { menuOpen = false; onCreate(ItemKind.Note) },
                     )
                     DropdownMenuItem(
-                        text = { Text("New script") },
-                        onClick = { menuOpen = false; onCreate(ItemKind.Script) },
-                    )
-                    DropdownMenuItem(
                         text = { Text("New task") },
                         onClick = { menuOpen = false; onNewTask() },
                     )
@@ -156,7 +152,7 @@ fun HomeScreen(
         MomentumCard(vm, ws, today, onOpenPlanner)
 
         // ---- Today's focus ----------------------------------------------
-        PlanmeCard(modifier = Modifier.fillMaxWidth()) {
+        DashiCard(modifier = Modifier.fillMaxWidth()) {
             val stat = WorkspaceLogic.dayStat(ws, today)
             val tasks = remember(ws.tasks, today) { WorkspaceLogic.tasksFor(ws, today) }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -211,7 +207,7 @@ fun HomeScreen(
         }
 
         // ---- Recent items -------------------------------------------------
-        PlanmeCard(modifier = Modifier.fillMaxWidth()) {
+        DashiCard(modifier = Modifier.fillMaxWidth()) {
             val recent = remember(ws.items) { ws.recentItems(3) }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Recent items", style = displayStyle(24))
@@ -272,7 +268,7 @@ fun HomeScreen(
         }
 
         // ---- Quick capture ------------------------------------------------
-        PlanmeCard(modifier = Modifier.fillMaxWidth()) {
+        DashiCard(modifier = Modifier.fillMaxWidth()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Quick capture", style = displayStyle(22))
                 Spacer(Modifier.weight(1f))
@@ -280,7 +276,7 @@ fun HomeScreen(
             }
             Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                for (kind in ItemKind.entries) {
+                for (kind in listOf(ItemKind.Doc, ItemKind.Note)) {
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -446,7 +442,7 @@ fun CycleChip(label: String, dotColor: Color, soft: Color, ink: Color, onClick: 
 
 @Composable
 private fun MomentumCard(
-    vm: PlanmeViewModel,
+    vm: DashiViewModel,
     ws: WorkspaceData,
     today: LocalDate,
     onOpenPlanner: (LocalDate) -> Unit,

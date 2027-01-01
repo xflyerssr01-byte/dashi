@@ -1,8 +1,8 @@
 [package]
-name = "planme"
-version = "0.1.0"
+name = "dashi"
+version = "1.1.0"
 edition = "2021"
-description = "Planme — a calm, single-window workspace for docs, notes, scripts, and daily tasks."
+description = "Dashi — a calm, single-window workspace for docs, notes, and daily tasks (Windows XP theme)."
 license = "MIT"
 
 [dependencies]

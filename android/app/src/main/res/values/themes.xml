@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.Planme" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/planme_cream</item>
-        <item name="android:navigationBarColor">@color/planme_cream</item>
-        <item name="android:statusBarColor">@color/planme_cream</item>
+    <style name="Theme.Dashi" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/dashi_cream</item>
+        <item name="android:navigationBarColor">@color/dashi_cream</item>
+        <item name="android:statusBarColor">@color/dashi_cream</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
 </resources>

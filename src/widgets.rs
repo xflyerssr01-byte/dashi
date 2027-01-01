@@ -1,4 +1,4 @@
-//! Small custom-painted UI primitives used across Planme.
+//! Small custom-painted UI primitives used across Dashi.
 
 use crate::icons::{self, Icon};
 use crate::theme::{self, alpha, mix, Weight};
@@ -167,12 +167,12 @@ struct BtnPalette {
 fn btn_palette(kind: BtnKind) -> BtnPalette {
     match kind {
         BtnKind::Primary => BtnPalette {
-            normal: theme::GREEN,
-            hover: theme::GREEN_HOVER,
-            text: Color32::from_rgb(0xFF, 0xFD, 0xF8),
-            hover_text: Color32::from_rgb(0xFF, 0xFD, 0xF8),
-            border: Color32::TRANSPARENT,
-            hover_border: Color32::TRANSPARENT,
+            normal: Color32::WHITE,
+            hover: Color32::from_rgb(0xEA, 0xF1, 0xFE),
+            text: theme::BLUE_INK,
+            hover_text: theme::BLUE_INK,
+            border: theme::BLUE,
+            hover_border: theme::BLUE_INK,
         },
         BtnKind::Dark => BtnPalette {
             normal: theme::INK,
@@ -188,11 +188,11 @@ fn btn_palette(kind: BtnKind) -> BtnPalette {
             text: theme::INK,
             hover_text: theme::INK,
             border: theme::BORDER_STRONG,
-            hover_border: Color32::from_rgb(0xC9, 0xC0, 0xAF),
+            hover_border: theme::AMBER,
         },
         BtnKind::Soft => BtnPalette {
-            normal: Color32::from_rgb(0xEF, 0xEA, 0xE0),
-            hover: Color32::from_rgb(0xE6, 0xDF, 0xD3),
+            normal: Color32::from_rgb(0xEC, 0xE9, 0xD8),
+            hover: Color32::from_rgb(0xF7, 0xF1, 0xDE),
             text: theme::INK_SOFT,
             hover_text: theme::INK,
             border: Color32::TRANSPARENT,
@@ -258,7 +258,7 @@ fn btn_palette(kind: BtnKind) -> BtnPalette {
 }
 
 /// Custom-painted button. Space for `rect` must already be allocated by the
-/// caller (all Planme surfaces are manually laid out).
+/// caller (all Dashi surfaces are manually laid out).
 #[allow(clippy::too_many_arguments)]
 pub fn button(
     ui: &Ui,
@@ -281,7 +281,7 @@ pub fn button(
     if response_down(&resp, enabled) {
         r = rect.translate(vec2(0.0, 1.0));
     }
-    let radius = CornerRadius::same((rect.height() * 0.34).clamp(6.0, 15.0).round() as u8);
+    let radius = CornerRadius::same(3);
     let fill = mix(pal.normal, pal.hover, t);
     let border = mix(pal.border, pal.hover_border, t);
     let text_color = mix(pal.text, pal.hover_text, t);
@@ -289,6 +289,17 @@ pub fn button(
     let painter = ui.painter();
     if fill.a() > 0 {
         painter.rect_filled(r, radius, fill);
+        // XP Luna buttons shade from a lighter top edge.
+        if fill.a() > 200 {
+            let top_rect = Rect::from_min_max(r.min, pos2(r.right(), r.center().y));
+            let top_radius = CornerRadius {
+                nw: radius.nw,
+                ne: radius.ne,
+                sw: 0,
+                se: 0,
+            };
+            painter.rect_filled(top_rect, top_radius, theme::mix(fill, Color32::WHITE, 0.28));
+        }
     }
     if border.a() > 0 {
         painter.rect_stroke(r, radius, Stroke::new(1.0, border), StrokeKind::Inside);

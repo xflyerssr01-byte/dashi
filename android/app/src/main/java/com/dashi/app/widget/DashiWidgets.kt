@@ -1,4 +1,4 @@
-package com.planme.app.widget
+package com.dashi.app.widget
 
 import android.content.Context
 import android.content.Intent
@@ -37,10 +37,10 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
-import com.planme.app.MainActivity
-import com.planme.app.R
-import com.planme.app.model.WorkspaceLogic
-import com.planme.app.model.WorkspaceStore
+import com.dashi.app.MainActivity
+import com.dashi.app.R
+import com.dashi.app.model.WorkspaceLogic
+import com.dashi.app.model.WorkspaceStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -59,12 +59,12 @@ private val WidgetAmber = Color(0xFFE3B34C)
 object WidgetUpdater {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    /** Re-render every Planme widget from the current workspace.json. */
+    /** Re-render every Dashi widget from the current workspace.json. */
     fun updateAll(context: Context) {
         val appContext = context.applicationContext
         scope.launch {
-            runCatching { PlanmeWidget().updateAll(appContext) }
-            runCatching { PlanmeSmallWidget().updateAll(appContext) }
+            runCatching { DashiWidget().updateAll(appContext) }
+            runCatching { DashiSmallWidget().updateAll(appContext) }
         }
     }
 }
@@ -113,7 +113,7 @@ private fun openTodayIntent(context: Context): Intent =
         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
     }
 
-/** Tap opens Planme on the Today/Planner screen. */
+/** Tap opens Dashi on the Today/Planner screen. */
 class OpenTodayAction : ActionCallback {
     override suspend fun onAction(
         context: Context,
@@ -125,7 +125,7 @@ class OpenTodayAction : ActionCallback {
 }
 
 /** Medium widget (~4×2): brand, big count, status, progress bar, next task. */
-class PlanmeWidget : GlanceAppWidget() {
+class DashiWidget : GlanceAppWidget() {
 
     override val sizeMode: SizeMode = SizeMode.Exact
 
@@ -155,7 +155,7 @@ class PlanmeWidget : GlanceAppWidget() {
                         )
                         Spacer(modifier = GlanceModifier.width(8.dp))
                         Text(
-                            text = "PLANME",
+                            text = "DASHI",
                             style = TextStyle(
                                 color = ColorProvider(WidgetGlow),
                                 fontSize = 11.sp,
@@ -228,8 +228,8 @@ class PlanmeWidget : GlanceAppWidget() {
                         text = when {
                             snap.complete -> "Every task done — lovely work today."
                             snap.nextTitle != null -> "Next: ${snap.nextTitle}"
-                            snap.hasAnyTasksToday -> "Tap to open today in Planme."
-                            else -> "Tap to plan today in Planme."
+                            snap.hasAnyTasksToday -> "Tap to open today in Dashi."
+                            else -> "Tap to plan today in Dashi."
                         },
                         style = TextStyle(color = ColorProvider(WidgetMuted), fontSize = 12.sp),
                         maxLines = 1,
@@ -241,7 +241,7 @@ class PlanmeWidget : GlanceAppWidget() {
 }
 
 /** Small widget (~2×2): brand, count, progress bar, streak. */
-class PlanmeSmallWidget : GlanceAppWidget() {
+class DashiSmallWidget : GlanceAppWidget() {
 
     override val sizeMode: SizeMode = SizeMode.Exact
 
@@ -270,7 +270,7 @@ class PlanmeSmallWidget : GlanceAppWidget() {
                     )
                     Spacer(modifier = GlanceModifier.height(8.dp))
                     Text(
-                        text = "PLANME",
+                        text = "DASHI",
                         style = TextStyle(
                             color = ColorProvider(WidgetGlow),
                             fontSize = 10.sp,
@@ -321,10 +321,10 @@ class PlanmeSmallWidget : GlanceAppWidget() {
     }
 }
 
-class PlanmeWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = PlanmeWidget()
+class DashiWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = DashiWidget()
 }
 
-class PlanmeSmallWidgetReceiver : GlanceAppWidgetReceiver() {
-    override val glanceAppWidget: GlanceAppWidget = PlanmeSmallWidget()
+class DashiSmallWidgetReceiver : GlanceAppWidgetReceiver() {
+    override val glanceAppWidget: GlanceAppWidget = DashiSmallWidget()
 }

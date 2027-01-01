@@ -10,7 +10,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:text="PLANME"
+        android:text="DASHI"
         android:textColor="#8EE3AE"
         android:textSize="14sp"
         android:textStyle="bold" />

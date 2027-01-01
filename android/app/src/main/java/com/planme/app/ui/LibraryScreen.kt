@@ -1,4 +1,4 @@
-package com.dashi.app.ui
+package com.planme.app.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,10 +27,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.dashi.app.model.Item
-import com.dashi.app.model.ItemKind
-import com.dashi.app.model.WorkspaceData
-import com.dashi.app.model.WorkspaceLogic
+import com.planme.app.model.Item
+import com.planme.app.model.ItemKind
+import com.planme.app.model.WorkspaceData
+import com.planme.app.model.WorkspaceLogic
 import java.util.Locale
 
 private enum class LibSort(val label: String) {
@@ -39,7 +39,7 @@ private enum class LibSort(val label: String) {
 
 @Composable
 fun LibraryScreen(
-    vm: DashiViewModel,
+    vm: PlanmeViewModel,
     ws: WorkspaceData,
     initialKind: ItemKind?,
     onOpenEditor: (String) -> Unit,
@@ -260,7 +260,7 @@ fun LibraryScreen(
                 modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                DashiCard(modifier = Modifier.fillMaxWidth()) {
+                PlanmeCard(modifier = Modifier.fillMaxWidth()) {
                     Column(
                         modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,

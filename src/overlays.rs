@@ -1,7 +1,7 @@
 //! Foreground layers: command palette, new menu, confirmation dialog, toasts
 //! and the little burst of confetti when today turns green.
 
-use crate::app::{paint_popup, paint_wrapped, PaletteTarget, DashiApp, View};
+use crate::app::{paint_popup, paint_wrapped, PaletteTarget, PlanmeApp, View};
 use crate::icons::{self, Icon};
 use crate::model::ItemKind;
 use crate::theme;
@@ -79,7 +79,7 @@ fn rnd(mut x: u64) -> f32 {
     (x >> 11) as f32 / ((1u64 << 53) as f32)
 }
 
-impl DashiApp {
+impl PlanmeApp {
     pub fn overlays(&mut self, ctx: &Context, now: f64) {
         if self.confirm.is_some() {
             self.confirm_ui(ctx, now);
@@ -567,7 +567,7 @@ impl DashiApp {
             return;
         }
         let screen = ctx.screen_rect();
-        let painter = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::new("dashi_toasts")));
+        let painter = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::new("planme_toasts")));
         let h = 44.0;
         let gap = 8.0;
         let count = self.toasts.len();
@@ -647,7 +647,7 @@ impl DashiApp {
         }
         ctx.request_repaint();
         let screen = ctx.screen_rect();
-        let painter = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::new("dashi_confetti")));
+        let painter = ctx.layer_painter(LayerId::new(Order::Tooltip, Id::new("planme_confetti")));
         let colors = [
             theme::GREEN_BRIGHT,
             theme::LIME,

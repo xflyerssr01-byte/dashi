@@ -1,4 +1,4 @@
-//! Small custom-painted UI primitives used across Dashi.
+//! Small custom-painted UI primitives used across Planme.
 
 use crate::icons::{self, Icon};
 use crate::theme::{self, alpha, mix, Weight};
@@ -258,7 +258,7 @@ fn btn_palette(kind: BtnKind) -> BtnPalette {
 }
 
 /// Custom-painted button. Space for `rect` must already be allocated by the
-/// caller (all Dashi surfaces are manually laid out).
+/// caller (all Planme surfaces are manually laid out).
 #[allow(clippy::too_many_arguments)]
 pub fn button(
     ui: &Ui,

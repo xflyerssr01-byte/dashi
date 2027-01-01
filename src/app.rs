@@ -145,7 +145,7 @@ impl EditorSession {
 // The app
 // ---------------------------------------------------------------------------
 
-pub struct DashiApp {
+pub struct PlanmeApp {
     pub ws: Workspace,
     pub data_dir: PathBuf,
     pub data_path: PathBuf,
@@ -197,7 +197,7 @@ pub struct DashiApp {
     window_fitted: bool,
 }
 
-impl DashiApp {
+impl PlanmeApp {
     pub fn new(cc: &eframe::CreationContext<'_>) -> Self {
         let ctx = &cc.egui_ctx;
         theme::install_fonts(ctx);
@@ -208,9 +208,10 @@ impl DashiApp {
         let data_path = model::workspace_path(&data_dir);
         let _ = std::fs::create_dir_all(&data_dir);
 
-        // One-time migration from the pre-rename "Mori" folder: if there is no
-        // workspace yet but an older build left one behind, carry it over so
-        // nobody loses their docs or history in the rename to Dashi.
+        // One-time migration from a pre-rename folder ("Dashi", or older
+        // "Mori"): if there is no workspace yet but an older build left one
+        // behind, carry it over so nobody loses their docs or history in the
+        // rename to Planme.
         if !data_path.exists() {
             if let Some(legacy) = model::legacy_workspace_path() {
                 if legacy != data_path {
@@ -1295,7 +1296,7 @@ impl DashiApp {
     }
 }
 
-impl eframe::App for DashiApp {
+impl eframe::App for PlanmeApp {
     fn update(&mut self, ctx: &Context, _frame: &mut eframe::Frame) {
         let now = ctx.input(|i| i.time);
         let today_now = Local::now().date_naive();
@@ -1347,7 +1348,7 @@ impl eframe::App for DashiApp {
     }
 }
 
-impl Drop for DashiApp {
+impl Drop for PlanmeApp {
     fn drop(&mut self) {
         self.save_before_exit();
     }
@@ -1670,6 +1671,6 @@ pub fn library_search(
 
 /// Converts a small helper queue pattern into a method-friendly borrow-free
 /// toast push. Used by `poll_runner` while a session borrow is active.
-pub fn toast_queue(app: &mut DashiApp, kind: ToastKind, now: f64, message: String) {
+pub fn toast_queue(app: &mut PlanmeApp, kind: ToastKind, now: f64, message: String) {
     app.toast_at(message, kind, now);
 }

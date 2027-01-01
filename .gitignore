@@ -3,7 +3,7 @@
 **/*.rs.bk
 *.pdb
 
-# Local workspace data / exports (Mori stores its real data in %LOCALAPPDATA%\Mori)
+# Local workspace data / exports (Planme stores its real data in %LOCALAPPDATA%\Planme)
 workspace.json
 exports/
 

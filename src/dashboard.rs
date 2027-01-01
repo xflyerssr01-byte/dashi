@@ -2,7 +2,7 @@
 //! today's focus tasks, recent items, and quick capture.
 
 use crate::app::{
-    kind_noun, paint_card, paint_progress, DashiApp, View,
+    kind_noun, paint_card, paint_progress, PlanmeApp, View,
 };
 use crate::icons::{self, Icon};
 use crate::model::{self, Category, Item, ItemKind, Priority, Task};
@@ -155,7 +155,7 @@ fn paint_task_row(
     (cb_resp.clicked(), trash_resp.clicked())
 }
 
-impl DashiApp {
+impl PlanmeApp {
     pub fn dashboard_ui(&mut self, ui: &mut Ui, content: Rect, now: f64) {
         let width = content.width();
         ScrollArea::vertical()

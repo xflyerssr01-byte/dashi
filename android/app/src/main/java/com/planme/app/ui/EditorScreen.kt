@@ -30,6 +30,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.*
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -180,20 +181,20 @@ fun EditorScreen(
             OutlinedButton(
                 onClick = onBack,
                 shape = RoundedCornerShape(99.dp),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
             ) {
                 Icon(Icons.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(5.dp))
-                Text("Back", fontFamily = ManropeFamily, fontWeight = FontWeight.SemiBold, color = Ink)
+                Text("Back", fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold, color = Ink)
             }
             Spacer(Modifier.width(10.dp))
             KindTile(kind, size = 26.dp)
             Spacer(Modifier.width(7.dp))
             Text(
                 text = "${kind.plural} · ${title.text.ifBlank { kind.defaultTitle }}",
-                fontSize = 12.5.sp,
+                fontSize = 12.sp,
                 color = Muted,
-                fontFamily = ManropeFamily,
+                fontFamily = FontFamily.SansSerif,
                 maxLines = 1,
                 modifier = Modifier.weight(1f),
             )
@@ -221,11 +222,11 @@ fun EditorScreen(
                 .fillMaxSize()
                 .imePadding()
                 .padding(horizontal = 20.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
                 // ---- Doc / Note -------------------------------------------
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    KindTile(kind, size = 30.dp)
+                    KindTile(kind, size = 26.dp)
                     Spacer(Modifier.width(9.dp))
                     Text(
                         when (kind) {
@@ -237,7 +238,7 @@ fun EditorScreen(
                         fontWeight = FontWeight.Bold,
                         letterSpacing = 1.4.sp,
                         color = kindInk(kind),
-                        fontFamily = ManropeFamily,
+                        fontFamily = FontFamily.SansSerif,
                     )
                     Spacer(Modifier.weight(1f))
                     // Write / Preview segmented toggle
@@ -246,7 +247,7 @@ fun EditorScreen(
                             .clip(RoundedCornerShape(12.dp))
                             .background(CardSoft)
                             .border(1.dp, BorderColor, RoundedCornerShape(12.dp))
-                            .padding(3.dp),
+                            .padding(2.dp),
                     ) {
                         SegmentItem(
                             label = "Write",
@@ -273,14 +274,17 @@ fun EditorScreen(
                     placeholder = {
                         Text(
                             kind.defaultTitle,
-                            fontFamily = SerifFamily,
-                            fontSize = 36.sp,
+                            fontFamily = FontFamily.SansSerif,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 24.sp,
                             color = Faint.copy(alpha = 0.7f),
                         )
                     },
                     textStyle = TextStyle(
-                        fontFamily = SerifFamily,
-                        fontSize = 36.sp,
+                        fontFamily = FontFamily.SansSerif,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 24.sp,
+                        lineHeight = 30.sp,
                         color = Ink,
                     ),
                     singleLine = true,
@@ -305,7 +309,7 @@ fun EditorScreen(
                 } else {
                     "$words words · created $createdDate · edited ${WorkspaceLogic.relativeTime(item.updatedAt)}"
                 }
-                Text(meta, fontSize = 12.sp, color = Muted, fontFamily = ManropeFamily)
+                Text(meta, fontSize = 11.sp, color = Muted, fontFamily = FontFamily.SansSerif, maxLines = 1)
 
                 // Tags row
                 Row(
@@ -318,7 +322,7 @@ fun EditorScreen(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(99.dp))
                                 .background(kindSoft(kind))
-                                .padding(start = 11.dp, end = 7.dp, top = 6.dp, bottom = 6.dp),
+                                .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
@@ -326,7 +330,7 @@ fun EditorScreen(
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = kindInk(kind),
-                                fontFamily = ManropeFamily,
+                                fontFamily = FontFamily.SansSerif,
                             )
                             Spacer(Modifier.width(5.dp))
                             Text(
@@ -353,13 +357,13 @@ fun EditorScreen(
                                 submitTag()
                             }
                         },
-                        modifier = Modifier.width(128.dp).focusRequester(tagFocus),
-                        placeholder = { Text("+ Add tag", fontSize = 12.5.sp) },
+                        modifier = Modifier.width(128.dp).heightIn(min = 38.dp).focusRequester(tagFocus),
+                        placeholder = { Text("+ Add tag", fontSize = 13.sp) },
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { submitTag() }),
-                        textStyle = LocalTextStyle.current.copy(fontFamily = ManropeFamily, fontSize = 12.5.sp),
+                        textStyle = LocalTextStyle.current.copy(fontFamily = FontFamily.SansSerif, fontSize = 13.sp),
                     )
                 }
 
@@ -370,7 +374,7 @@ fun EditorScreen(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Row(
-                        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 4.dp),
+                        modifier = Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp, vertical = 2.dp),
                         horizontalArrangement = Arrangement.spacedBy(2.dp),
                     ) {
                         val tools = listOf(
@@ -379,17 +383,17 @@ fun EditorScreen(
                         for (tool in tools) {
                             TextButton(
                                 onClick = { body = applyMarkdownTool(body, tool); sync() },
-                                contentPadding = PaddingValues(horizontal = 9.dp, vertical = 5.dp),
+                                contentPadding = PaddingValues(horizontal = 7.dp, vertical = 2.dp),
                             ) {
                                 Text(
                                     tool,
-                                    fontSize = 12.5.sp,
+                                    fontSize = 12.sp,
                                     fontWeight = when (tool) {
                                         "B" -> FontWeight.Bold
                                         else -> FontWeight.SemiBold
                                     },
                                     fontStyle = if (tool == "I") FontStyle.Italic else FontStyle.Normal,
-                                    fontFamily = if (tool == "Code" || tool == "Block") MonoFamily else ManropeFamily,
+                                    fontFamily = if (tool == "Code" || tool == "Block") MonoFamily else FontFamily.SansSerif,
                                     color = InkSoft,
                                 )
                             }
@@ -426,9 +430,9 @@ fun EditorScreen(
                         modifier = Modifier.weight(1f).fillMaxWidth(),
                         placeholder = { Text("Start writing…", fontSize = 16.sp, color = Faint) },
                         textStyle = TextStyle(
-                            fontFamily = ManropeFamily,
+                            fontFamily = FontFamily.SansSerif,
                             fontSize = 16.sp,
-                            lineHeight = 25.sp,
+                            lineHeight = 24.sp,
                             color = Ink,
                         ),
                         shape = RoundedCornerShape(16.dp),
@@ -450,14 +454,14 @@ fun EditorScreen(
             title = {
                 Text(
                     "Delete this ${singularLabel(kind)}?",
-                    fontFamily = SerifFamily,
+                    fontFamily = FontFamily.SansSerif,
                     fontSize = 22.sp,
                 )
             },
             text = {
                 Text(
                     "“${title.text.ifBlank { kind.defaultTitle }}” will be permanently removed from this workspace. This can’t be undone.",
-                    fontFamily = ManropeFamily,
+                    fontFamily = FontFamily.SansSerif,
                     fontSize = 14.sp,
                 )
             },
@@ -493,7 +497,7 @@ private fun SegmentItem(label: String, icon: Boolean, selected: Boolean, onClick
             .clip(RoundedCornerShape(9.dp))
             .background(if (selected) CardBg else Color.Transparent)
             .clickable { onClick() }
-            .padding(horizontal = 13.dp, vertical = 7.dp),
+            .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon) {
@@ -502,10 +506,10 @@ private fun SegmentItem(label: String, icon: Boolean, selected: Boolean, onClick
         }
         Text(
             label,
-            fontSize = 12.5.sp,
+            fontSize = 12.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
             color = if (selected) Ink else Muted,
-            fontFamily = ManropeFamily,
+            fontFamily = FontFamily.SansSerif,
         )
     }
 }
@@ -609,7 +613,7 @@ fun MarkdownPreview(md: String) {
                         Text(
                             text = codeLines.joinToString("\n"),
                             fontFamily = MonoFamily,
-                            fontSize = 12.5.sp,
+                            fontSize = 12.sp,
                             lineHeight = 19.sp,
                             color = InkSoft,
                             modifier = Modifier.padding(14.dp),
@@ -634,21 +638,21 @@ fun MarkdownPreview(md: String) {
                 trimmed.startsWith("# ") ->
                     Text(
                         inlineStyled(trimmed.removePrefix("# ")),
-                        fontFamily = SerifFamily,
+                        fontFamily = FontFamily.SansSerif,
                         fontSize = 30.sp,
                         color = Ink,
                     )
                 trimmed.startsWith("## ") ->
                     Text(
                         inlineStyled(trimmed.removePrefix("## ")),
-                        fontFamily = SerifFamily,
+                        fontFamily = FontFamily.SansSerif,
                         fontSize = 24.sp,
                         color = Ink,
                     )
                 trimmed.startsWith("### ") ->
                     Text(
                         inlineStyled(trimmed.removePrefix("### ")),
-                        fontFamily = SerifFamily,
+                        fontFamily = FontFamily.SansSerif,
                         fontSize = 19.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Ink,
@@ -662,7 +666,7 @@ fun MarkdownPreview(md: String) {
                         Spacer(Modifier.width(11.dp))
                         Text(
                             inlineStyled(trimmed.removePrefix(">").trim()),
-                            fontFamily = SerifFamily,
+                            fontFamily = FontFamily.SansSerif,
                             fontStyle = FontStyle.Italic,
                             fontSize = 16.sp,
                             lineHeight = 23.sp,
@@ -696,13 +700,13 @@ fun MarkdownPreview(md: String) {
                         val bodyText = trimmed.substringAfter("] ").trimStart()
                         Text(
                             inlineStyled(bodyText),
-                            fontFamily = ManropeFamily,
+                            fontFamily = FontFamily.SansSerif,
                             fontSize = 15.sp,
                             lineHeight = 22.sp,
                             color = if (done) Muted else Ink,
                             style = TextStyle(
                                 textDecoration = if (done) TextDecoration.LineThrough else TextDecoration.None,
-                                fontFamily = ManropeFamily,
+                                fontFamily = FontFamily.SansSerif,
                                 fontSize = 15.sp,
                                 lineHeight = 22.sp,
                             ),
@@ -715,7 +719,7 @@ fun MarkdownPreview(md: String) {
                         Spacer(Modifier.width(9.dp))
                         Text(
                             inlineStyled(trimmed.substring(2)),
-                            fontFamily = ManropeFamily,
+                            fontFamily = FontFamily.SansSerif,
                             fontSize = 15.sp,
                             lineHeight = 22.sp,
                             color = Ink,
@@ -725,7 +729,7 @@ fun MarkdownPreview(md: String) {
                 Regex("^\\d+\\.\\s+").containsMatchIn(trimmed) ->
                     Text(
                         inlineStyled(trimmed),
-                        fontFamily = ManropeFamily,
+                        fontFamily = FontFamily.SansSerif,
                         fontSize = 15.sp,
                         lineHeight = 22.sp,
                         color = Ink,
@@ -733,7 +737,7 @@ fun MarkdownPreview(md: String) {
                 else ->
                     Text(
                         inlineStyled(trimmed),
-                        fontFamily = ManropeFamily,
+                        fontFamily = FontFamily.SansSerif,
                         fontSize = 15.sp,
                         lineHeight = 23.sp,
                         color = Ink,
@@ -749,7 +753,7 @@ fun MarkdownPreview(md: String) {
                 Text(
                     text = codeLines.joinToString("\n"),
                     fontFamily = MonoFamily,
-                    fontSize = 12.5.sp,
+                    fontSize = 12.sp,
                     lineHeight = 19.sp,
                     color = InkSoft,
                     modifier = Modifier.padding(14.dp),

@@ -1,4 +1,4 @@
-package com.dashi.app.ui
+package com.planme.app.ui
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
@@ -11,9 +11,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import com.dashi.app.R
+import com.planme.app.R
 
-// Palette mirrors the desktop Dashi theme: warm cream paper, deep forest
+// Palette mirrors the desktop Planme theme: warm cream paper, deep forest
 // greens, living accents.
 val CreamBg = Color(0xFFF4F0E7)
 val CardBg = Color(0xFFFFFCF6)
@@ -99,7 +99,7 @@ fun displayStyle(size: Int) = TextStyle(
 )
 
 @Composable
-fun DashiTheme(content: @Composable () -> Unit) {
+fun PlanmeTheme(content: @Composable () -> Unit) {
     val scheme = lightColorScheme(
         primary = Green,
         onPrimary = Color.White,

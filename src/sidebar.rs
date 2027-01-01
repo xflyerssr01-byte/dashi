@@ -1,7 +1,7 @@
 //! The floating forest-green sidebar: brand, navigation, daily ritual card,
 //! shortcut hints and the local profile row.
 
-use crate::app::{sidebar_width, DashiApp, View};
+use crate::app::{sidebar_width, PlanmeApp, View};
 use crate::icons::{self, Icon};
 use crate::model::ItemKind;
 use crate::theme;
@@ -11,7 +11,7 @@ use eframe::egui::{
     Ui, pos2, vec2,
 };
 
-impl DashiApp {
+impl PlanmeApp {
     pub fn paint_sidebar(&mut self, ui: &mut Ui, screen: Rect, now: f64) {
         let sb_w = sidebar_width(screen);
         let sb = Rect::from_min_max(
@@ -66,7 +66,7 @@ impl DashiApp {
         ui.painter().text(
             pos2(logo_rect.right() + 10.0, sb.top() + 31.0),
             Align2::LEFT_CENTER,
-            "Dashi",
+            "Planme",
             theme::display(28.0),
             theme::INK,
         );

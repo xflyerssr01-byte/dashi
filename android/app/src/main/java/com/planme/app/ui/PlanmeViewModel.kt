@@ -1,19 +1,19 @@
-package com.dashi.app.ui
+package com.planme.app.ui
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.dashi.app.model.Category
-import com.dashi.app.model.Item
-import com.dashi.app.model.ItemKind
-import com.dashi.app.model.Priority
-import com.dashi.app.model.ScriptLang
-import com.dashi.app.model.TaskItem
-import com.dashi.app.model.WorkspaceData
-import com.dashi.app.model.WorkspaceStore
-import com.dashi.app.model.newId
-import com.dashi.app.model.nowIso
-import com.dashi.app.widget.WidgetUpdater
+import com.planme.app.model.Category
+import com.planme.app.model.Item
+import com.planme.app.model.ItemKind
+import com.planme.app.model.Priority
+import com.planme.app.model.ScriptLang
+import com.planme.app.model.TaskItem
+import com.planme.app.model.WorkspaceData
+import com.planme.app.model.WorkspaceStore
+import com.planme.app.model.newId
+import com.planme.app.model.nowIso
+import com.planme.app.widget.WidgetUpdater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -25,7 +25,7 @@ import java.time.LocalDate
  * Holds the workspace and persists every change to workspace.json
  * (same schema as the desktop app), then refreshes the home-screen widgets.
  */
-class DashiViewModel(application: Application) : AndroidViewModel(application) {
+class PlanmeViewModel(application: Application) : AndroidViewModel(application) {
 
     private val store = WorkspaceStore(application)
 

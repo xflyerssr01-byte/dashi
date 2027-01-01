@@ -1,4 +1,4 @@
-package com.dashi.app.model
+package com.planme.app.model
 
 import android.content.Context
 import org.json.JSONArray
@@ -13,7 +13,7 @@ import java.util.UUID
 
 // ---------------------------------------------------------------------------
 // Entities — mirror the desktop (Rust) workspace.json schema exactly, so a
-// workspace file travels between Dashi for Windows and Dashi for Android.
+// workspace file travels between Planme for Windows and Planme for Android.
 // ---------------------------------------------------------------------------
 
 enum class ItemKind(val label: String, val plural: String, val defaultTitle: String) {
@@ -34,9 +34,9 @@ enum class ScriptLang(val label: String, val extension: String) {
     PowerShell("PowerShell", "ps1");
 
     fun starterBody(): String = when (this) {
-        JavaScript -> "// A fresh script. Press Run to see it come alive.\nconsole.log(\"Hello from Dashi\");\n"
-        Python -> "# A fresh Python script.\nprint(\"Hello from Dashi\")\n"
-        PowerShell -> "# A fresh PowerShell script.\nWrite-Host \"Hello from Dashi\"\n"
+        JavaScript -> "// A fresh script. Press Run to see it come alive.\nconsole.log(\"Hello from Planme\");\n"
+        Python -> "# A fresh Python script.\nprint(\"Hello from Planme\")\n"
+        PowerShell -> "# A fresh PowerShell script.\nWrite-Host \"Hello from Planme\"\n"
     }
 }
 

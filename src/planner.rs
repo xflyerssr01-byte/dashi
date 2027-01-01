@@ -1,7 +1,7 @@
 //! The daily planner: a week strip, a task composer, the day's task list, a
 //! day-at-a-glance donut, upcoming tasks and a gentle daily reminder.
 
-use crate::app::{paint_card, paint_progress, paint_wrapped, DashiApp};
+use crate::app::{paint_card, paint_progress, paint_wrapped, PlanmeApp};
 use crate::icons::{self, Icon};
 use crate::model::{self, Category, Priority, Task};
 use crate::theme;
@@ -174,7 +174,7 @@ fn paint_planner_task_row(ui: &mut Ui, row: Rect, task: &Task) -> (bool, bool) {
     (cb_resp.clicked(), trash_resp.clicked())
 }
 
-impl DashiApp {
+impl PlanmeApp {
     pub fn planner_ui(&mut self, ui: &mut Ui, content: Rect, now: f64) {
         let width = content.width();
         ScrollArea::vertical()

@@ -5,15 +5,15 @@ plugins {
 }
 
 android {
-    namespace = "com.dashi.app"
+    namespace = "com.planme.app"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.dashi.app"
+        applicationId = "com.planme.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.1.1"
     }
 
     buildTypes {

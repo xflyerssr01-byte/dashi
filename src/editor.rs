@@ -1,6 +1,6 @@
 //! The editor: a centred prose surface for docs and notes.
 
-use crate::app::{EditorSession, DashiApp, View};
+use crate::app::{EditorSession, PlanmeApp, View};
 use crate::icons::{self, Icon};
 use crate::markdown;
 use crate::model::{self, ItemKind};
@@ -132,7 +132,7 @@ fn apply_md_action(text: &mut String, sel: Sel, action: MdAction) -> Sel {
 // Entry point
 // ---------------------------------------------------------------------------
 
-impl DashiApp {
+impl PlanmeApp {
     pub fn editor_ui(&mut self, ui: &mut Ui, content: Rect, now: f64) {
         if self.editor.is_none() {
             return;

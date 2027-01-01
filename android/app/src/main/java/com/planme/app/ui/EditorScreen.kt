@@ -1,4 +1,4 @@
-package com.dashi.app.ui
+package com.planme.app.ui
 
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -40,11 +40,11 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.dashi.app.model.ItemKind
-import com.dashi.app.model.ScriptLang
-import com.dashi.app.model.WorkspaceData
-import com.dashi.app.model.WorkspaceLogic
-import com.dashi.app.model.parseOffsetMillis
+import com.planme.app.model.ItemKind
+import com.planme.app.model.ScriptLang
+import com.planme.app.model.WorkspaceData
+import com.planme.app.model.WorkspaceLogic
+import com.planme.app.model.parseOffsetMillis
 import java.io.File
 import java.time.Instant
 import java.time.ZoneId
@@ -53,7 +53,7 @@ import java.util.Locale
 
 @Composable
 fun EditorScreen(
-    vm: DashiViewModel,
+    vm: PlanmeViewModel,
     ws: WorkspaceData,
     itemId: String,
     onBack: () -> Unit,

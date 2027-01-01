@@ -1,4 +1,4 @@
-//! Visual language for Dashi: a Windows XP (Luna) themed workspace —
+//! Visual language for Planme: a Windows XP (Luna) themed workspace —
 //! royal-blue title surfaces, warm beige dialogs, Tahoma text, and square
 //! bevelled controls, with green reserved for progress.
 

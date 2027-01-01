@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Dashi</string>
+    <string name="app_name">Planme</string>
 
-    <string name="widget_medium_label">Dashi progress</string>
+    <string name="widget_medium_label">Planme progress</string>
     <string name="widget_medium_desc">Today\'s Momentum progress, streak, and next task — at a glance.</string>
-    <string name="widget_small_label">Dashi today</string>
+    <string name="widget_small_label">Planme today</string>
     <string name="widget_small_desc">Compact today progress and streak.</string>
 </resources>

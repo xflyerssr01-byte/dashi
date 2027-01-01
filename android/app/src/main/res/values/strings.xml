@@ -2,8 +2,8 @@
 <resources>
     <string name="app_name">Planme</string>
 
-    <string name="widget_medium_label">Planme progress</string>
-    <string name="widget_medium_desc">Today\'s Momentum progress, streak, and next task — at a glance.</string>
+    <string name="widget_medium_label">Planme Momentum grid</string>
+    <string name="widget_medium_desc">Full Momentum heatmap grid — every day box, today\'s progress, and streak, at a glance.</string>
     <string name="widget_small_label">Planme today</string>
     <string name="widget_small_desc">Compact today progress and streak.</string>
 </resources>

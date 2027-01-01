@@ -395,32 +395,48 @@ private fun QuickAddRow(
         }
     }
 
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-            value = title,
-            onValueChange = { title = it },
-            modifier = Modifier.weight(1f),
-            placeholder = { Text("Add a task for today…", fontSize = 13.5.sp) },
-            singleLine = true,
-            shape = RoundedCornerShape(12.dp),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-            keyboardActions = KeyboardActions(onDone = { submit() }),
-            textStyle = LocalTextStyle.current.copy(fontFamily = ManropeFamily, fontSize = 14.sp),
-        )
-        CycleChip(
-            label = category.label,
-            dotColor = categoryDot(category),
-            soft = categorySoft(category),
-            ink = categoryInk(category),
-            onClick = { category = category.next() },
-        )
-        CycleChip(
-            label = priority.label,
-            dotColor = priorityDot(priority),
-            soft = prioritySoft(priority),
-            ink = priorityInk(priority),
-            onClick = { priority = priority.next() },
-        )
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it },
+                modifier = Modifier.weight(1f).heightIn(min = 54.dp),
+                placeholder = { Text("Add a task for today…", fontSize = 15.sp) },
+                singleLine = true,
+                shape = RoundedCornerShape(12.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
+                textStyle = LocalTextStyle.current.copy(fontFamily = ManropeFamily, fontSize = 15.sp),
+            )
+            Button(
+                onClick = { submit() },
+                colors = ButtonDefaults.buttonColors(containerColor = Green),
+                shape = RoundedCornerShape(12.dp),
+                modifier = Modifier.height(54.dp),
+                contentPadding = PaddingValues(horizontal = 14.dp),
+            ) {
+                Icon(Icons.Filled.Add, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(4.dp))
+                Text("Add", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            CycleChip(
+                label = category.label,
+                dotColor = categoryDot(category),
+                soft = categorySoft(category),
+                ink = categoryInk(category),
+                onClick = { category = category.next() },
+            )
+            CycleChip(
+                label = priority.label,
+                dotColor = priorityDot(priority),
+                soft = prioritySoft(priority),
+                ink = priorityInk(priority),
+                onClick = { priority = priority.next() },
+            )
+            Text("Tap to change", fontSize = 10.5.sp, color = Muted, fontFamily = ManropeFamily)
+        }
     }
 }
 

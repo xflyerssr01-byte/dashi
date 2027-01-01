@@ -212,19 +212,20 @@ fun PlannerScreen(
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    modifier = Modifier.weight(1f).focusRequester(composerFocus),
-                    placeholder = { Text("What needs doing?", fontSize = 14.sp) },
+                    modifier = Modifier.weight(1f).heightIn(min = 56.dp).focusRequester(composerFocus),
+                    placeholder = { Text("What needs doing?", fontSize = 16.sp) },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { submit() }),
-                    textStyle = LocalTextStyle.current.copy(fontFamily = ManropeFamily, fontSize = 14.sp),
+                    textStyle = LocalTextStyle.current.copy(fontFamily = ManropeFamily, fontSize = 16.sp),
                 )
                 Button(
                     onClick = { submit() },
                     colors = ButtonDefaults.buttonColors(containerColor = Green),
                     shape = RoundedCornerShape(12.dp),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                    modifier = Modifier.height(56.dp),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 0.dp),
                 ) {
                     Icon(Icons.Filled.Add, null, Modifier.size(17.dp))
                     Spacer(Modifier.width(4.dp))

@@ -219,11 +219,10 @@ fun EditorScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .imePadding()
                 .padding(horizontal = 20.dp, vertical = 6.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            run {
                 // ---- Doc / Note -------------------------------------------
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     KindTile(kind, size = 30.dp)
@@ -399,15 +398,23 @@ fun EditorScreen(
                 }
 
                 if (preview) {
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = CardBg,
-                        border = androidx.compose.foundation.BorderStroke(1.dp, BorderColor),
-                        modifier = Modifier.fillMaxWidth(),
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .verticalScroll(rememberScrollState()),
                     ) {
-                        Box(modifier = Modifier.padding(18.dp)) {
-                            MarkdownPreview(body.text)
+                        Surface(
+                            shape = RoundedCornerShape(16.dp),
+                            color = CardBg,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, BorderColor),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Box(modifier = Modifier.padding(18.dp)) {
+                                MarkdownPreview(body.text)
+                            }
                         }
+                        Spacer(Modifier.height(10.dp))
                     }
                 } else {
                     TextField(
@@ -416,7 +423,7 @@ fun EditorScreen(
                             body = it
                             sync()
                         },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 520.dp),
+                        modifier = Modifier.weight(1f).fillMaxWidth(),
                         placeholder = { Text("Start writing…", fontSize = 16.sp, color = Faint) },
                         textStyle = TextStyle(
                             fontFamily = ManropeFamily,
@@ -433,7 +440,6 @@ fun EditorScreen(
                         ),
                     )
                 }
-            }
             Spacer(Modifier.height(10.dp))
         }
     }

@@ -57,7 +57,7 @@ private val WidgetMuted = Color(0xFF8B949E)
 private val WidgetGlow = Color(0xFF39D353)
 private val WidgetGreen = Color(0xFF26A641)
 private val WidgetAmber = Color(0xFFE3B34C)
-private val WidgetEmpty = Color(0xFF26313F)
+private val WidgetEmpty = Color(0xFF2A3547)
 private val WidgetFuture = Color(0xFF1B2432)
 private val WidgetMissed = Color(0xFFC97B3D)
 private val WidgetTodayCell = Color(0xFF986C30)
@@ -130,9 +130,9 @@ class OpenTodayAction : ActionCallback {
     }
 }
 
-/** Large widget (~4x4): the full GitHub-style Momentum grid on the home
- *  screen — big day boxes, greens for done days, ending on the current
- *  week with today ringed in gold. */
+/** Large widget (~4x3): the full GitHub-style Momentum grid on the home
+ *  screen — fixed-size day boxes (15 weeks, ending on the current week
+ *  with today gold-ringed), so it renders identically at any launcher size. */
 class PlanmeWidget : GlanceAppWidget() {
 
     override val sizeMode: SizeMode = SizeMode.Exact
@@ -143,12 +143,11 @@ class PlanmeWidget : GlanceAppWidget() {
         val today = LocalDate.now()
 
         provideContent {
-            val size = LocalSize.current
-            // Bigger boxes: about 18dp per week column, 14-24 weeks visible.
-            val weeks = ((size.width - 52.dp) / 18.dp).toInt().coerceIn(14, 24)
-            val availW = size.width - 28.dp - 26.dp
-            val step = availW / weeks
-            val cell = step * 0.82f
+            // Fixed geometry (no width-derived sizing): 15 week columns of
+            // 16dp with 13dp boxes — large, clear GitHub-style squares.
+            val weeks = 15
+            val step = 16.dp
+            val cell = 13.dp
             val todayMonday = today.minusDays((today.dayOfWeek.value - 1).toLong())
             val start = todayMonday.minusWeeks((weeks - 1).toLong())
             val monthFmt = DateTimeFormatter.ofPattern("MMM", Locale.ENGLISH)
@@ -158,7 +157,7 @@ class PlanmeWidget : GlanceAppWidget() {
                     .fillMaxSize()
                     .background(WidgetBg)
                     .clickable(actionRunCallback<OpenTodayAction>())
-                    .padding(14.dp),
+                    .padding(12.dp),
             ) {
                 Column(modifier = GlanceModifier.fillMaxSize()) {
                     Row(
@@ -168,14 +167,14 @@ class PlanmeWidget : GlanceAppWidget() {
                         Image(
                             provider = ImageProvider(R.mipmap.ic_launcher),
                             contentDescription = null,
-                            modifier = GlanceModifier.size(24.dp),
+                            modifier = GlanceModifier.size(22.dp),
                         )
                         Spacer(modifier = GlanceModifier.width(8.dp))
                         Text(
                             text = "Momentum",
                             style = TextStyle(
                                 color = ColorProvider(WidgetText),
-                                fontSize = 17.sp,
+                                fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold,
                             ),
                         )
@@ -186,11 +185,11 @@ class PlanmeWidget : GlanceAppWidget() {
                         )
                     }
 
-                    Spacer(modifier = GlanceModifier.height(10.dp))
+                    Spacer(modifier = GlanceModifier.height(8.dp))
 
                     Row(modifier = GlanceModifier.fillMaxWidth()) {
                         Column(modifier = GlanceModifier.width(26.dp)) {
-                            Spacer(modifier = GlanceModifier.height(13.dp))
+                            Spacer(modifier = GlanceModifier.height(12.dp))
                             for (row in 0..6) {
                                 Box(
                                     modifier = GlanceModifier.height(step).fillMaxWidth(),
@@ -201,7 +200,7 @@ class PlanmeWidget : GlanceAppWidget() {
                                             text = if (row == 0) "Mon" else if (row == 2) "Wed" else "Fri",
                                             style = TextStyle(
                                                 color = ColorProvider(WidgetMuted),
-                                                fontSize = 9.sp,
+                                                fontSize = 8.sp,
                                             ),
                                             modifier = GlanceModifier.padding(end = 5.dp),
                                         )
@@ -218,14 +217,14 @@ class PlanmeWidget : GlanceAppWidget() {
                                 prevMonth = monthValue
                                 Column(modifier = GlanceModifier.width(step)) {
                                     Box(
-                                        modifier = GlanceModifier.height(13.dp).fillMaxWidth(),
+                                        modifier = GlanceModifier.height(12.dp).fillMaxWidth(),
                                     ) {
                                         if (showMonth) {
                                             Text(
                                                 text = monday.format(monthFmt),
                                                 style = TextStyle(
                                                     color = ColorProvider(WidgetMuted),
-                                                    fontSize = 9.sp,
+                                                    fontSize = 8.sp,
                                                 ),
                                             )
                                         }
@@ -273,7 +272,7 @@ class PlanmeWidget : GlanceAppWidget() {
                         }
                     }
 
-                    Spacer(modifier = GlanceModifier.height(10.dp))
+                    Spacer(modifier = GlanceModifier.height(8.dp))
 
                     Row(
                         modifier = GlanceModifier.fillMaxWidth(),
@@ -284,9 +283,7 @@ class PlanmeWidget : GlanceAppWidget() {
                             style = TextStyle(color = ColorProvider(WidgetMuted), fontSize = 9.sp),
                         )
                         Spacer(modifier = GlanceModifier.width(6.dp))
-                        Box(
-                            modifier = GlanceModifier.size(9.dp).background(WidgetEmpty),
-                        ) {}
+                        Box(modifier = GlanceModifier.size(9.dp).background(WidgetEmpty)) {}
                         Spacer(modifier = GlanceModifier.width(3.dp))
                         for (n in 1..4) {
                             Box(
